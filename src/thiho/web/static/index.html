@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThiHo AI — Hệ thống Sàng lọc Thi hộ qua Chữ viết tay</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SIDEBAR: QUẢN LÝ LỚP / KỲ THI -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">TH</div>
+        <div>
+          <div class="brand-title">ThiHo AI</div>
+          <div class="brand-sub">Sàng lọc chữ viết bài thi</div>
+        </div>
+      </div>
+
+      <div class="sys-box" id="sysInfoBox">
+        <div class="sys-row"><span class="dot dot-ok"></span> <span id="sysDevice">Đang kiểm tra thiết bị...</span></div>
+        <div class="sys-models" id="sysModels">Mô hình: ...</div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="btn btn-primary btn-full" id="btnNewClass">+ Tạo lớp / kỳ thi mới</button>
+        <button class="btn btn-outline btn-full hidden" id="btnQuickDemo">⚡ Nạp nhanh lớp mẫu AIT2004_2</button>
+      </div>
+
+      <div class="sidebar-label">DANH SÁCH LỚP HỌC PHẦN</div>
+      <div class="class-list" id="classList"></div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-panel">
+      <!-- EMPTY STATE KHI CHƯA CHỌN LỚP -->
+      <div id="emptyState" class="empty-hero">
+        <h2>Chào mừng đến với Hệ thống Sàng lọc Thi hộ (ThiHo AI)</h2>
+        <p>Quy trình 2 bước dành cho Giảng viên &amp; Phòng Khảo thí:</p>
+        <div class="steps-cards">
+          <div class="step-card">
+            <span class="step-num">1</span>
+            <h4>Nạp &amp; Tách xấp PDF tự động</h4>
+            <p>Tải lên xấp PDF quét chung cả lớp cho từng đợt thi (máy tự đọc ô tô tròn MSSV và ghép tờ nối tiếp) hoặc tải file ZIP đã chia sẵn.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">2</span>
+            <h4>Duyệt đối chiếu Side-by-Side</h4>
+            <p>Chạy AI rà soát cả Tự luận (M1, M2) và Họ tên/Chữ ký (H1), đặt 2 bài thi cạnh nhau để phóng to đối chiếu và xuất biên bản Excel.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLASS WORKSPACE -->
+      <div id="classWorkspace" class="workspace-wrap hidden">
+        <!-- TOP HEADER BAR -->
+        <header class="top-bar">
+          <div>
+            <div class="class-heading-row">
+              <h1 id="clsTitle">Tên lớp</h1>
+              <span class="pill pill-neutral" id="clsMetaBadge"></span>
+            </div>
+            <div class="cls-stats-line" id="clsSubStats"></div>
+          </div>
+
+          <div class="top-bar-right">
+            <select id="selCheckMode" class="select-ctrl" title="Chế độ chạy AI">
+              <option value="full">Chấm đầy đủ: Tự luận (M1+M2) + Họ tên/Chữ ký (H1)</option>
+              <option value="header_only">Đề 100% Trắc nghiệm: Chỉ chấm Họ tên/Chữ ký (H1)</option>
+              <option value="essay_only">Chỉ chấm phần bài làm Tự luận (M1+M2)</option>
+            </select>
+            <button class="btn btn-accent" id="btnRunCheck">🚀 Chạy rà soát AI</button>
+            <button class="btn btn-danger-ghost" id="btnDeleteClass" title="Xoá lớp này">Xoá lớp</button>
+          </div>
+        </header>
+
+        <!-- LIVE JOB PROGRESS BANNER -->
+        <div id="jobBanner" class="job-banner hidden">
+          <div class="job-banner-top">
+            <strong id="jobTitle">Đang xử lý...</strong>
+            <span id="jobPctText">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="jobProgressFill" style="width: 0%"></div>
+          </div>
+          <div class="job-msg" id="jobMessage">...</div>
+        </div>
+
+        <!-- NAVIGATION TABS -->
+        <div class="nav-tabs">
+          <button class="tab-btn active" data-tab="ingest" id="tabBtnIngest">📥 Bước 1: Nạp &amp; Tách bài thi PDF</button>
+          <button class="tab-btn" data-tab="review" id="tabBtnReview">🔍 Bước 2: Duyệt kết quả &amp; So sánh Side-by-Side</button>
+        </div>
+
+        <!-- ==================== TAB 1: INGEST & PDF SPLITTER ==================== -->
+        <section id="tabIngest" class="tab-pane">
+          <div class="ingest-grid">
+            <!-- CARD 1: TÁCH XẤP PDF SCAN CẢ LỚP -->
+            <div class="card">
+              <h3>1. Tách tự động xấp PDF quét chung cả lớp</h3>
+              <p class="muted-text">Đút cả xấp bài thi vào máy scan ra 1 hoặc vài file PDF → Hệ thống tự đọc lưới tô tròn MSSV (8 số) và ghép các trang làm bài liên tiếp về đúng từng sinh viên.</p>
+              <form id="formBatchPdf" class="stack-form">
+                <div class="form-row">
+                  <label>Tên đợt thi (không dấu hoặc ngắn gọn, vd: <code>buoi2</code>, <code>giuaki</code>, <code>cuoiky</code>):</label>
+                  <input type="text" id="inpSessionName" class="input-ctrl" placeholder="VD: giuaki" required />
+                </div>
+                <div class="form-row">
+                  <label>Chọn 1 hoặc nhiều file PDF quét của đợt thi này:</label>
+                  <input type="file" id="inpBatchFiles" class="input-ctrl" accept=".pdf" multiple required />
+                </div>
+                <button type="submit" class="btn btn-primary">Đọc &amp; Nhận diện MSSV các trang</button>
+              </form>
+
+              <div id="batchHistoryWrap" class="batch-history hidden">
+                <div class="sub-label">Các lô PDF đã tải lên gần đây:</div>
+                <div id="batchHistoryList"></div>
+              </div>
+            </div>
+
+            <!-- CARD 2: NHẬP ZIP HOẶC THƯ MỤC CÓ SẴN -->
+            <div class="card">
+              <h3>2. Nhập file nén (.ZIP) hoặc thư mục đã chia sẵn</h3>
+              <p class="muted-text">Hỗ trợ tự động cả 2 cấu trúc: <code>&lt;MSSV_HoTen&gt;/&lt;dot&gt;.pdf</code> hoặc <code>&lt;dot&gt;/&lt;MSSV&gt;.pdf</code>.</p>
+              <form id="formImportZip" class="stack-form">
+                <div class="form-row">
+                  <label>Tải lên tệp <code>.zip</code>:</label>
+                  <input type="file" id="inpZipFile" class="input-ctrl" accept=".zip" required />
+                </div>
+                <button type="submit" class="btn btn-outline">Giải nén &amp; Nhập vào lớp</button>
+              </form>
+
+              <hr class="divider" />
+
+              <form id="formImportFolder" class="stack-form">
+                <div class="form-row">
+                  <label>Hoặc nhập trực tiếp từ đường dẫn thư mục trên máy chủ:</label>
+                  <div class="inline-group">
+                    <input type="text" id="inpFolderPath" class="input-ctrl" placeholder="VD: data/data_thi" value="data/data_thi" />
+                    <button type="submit" class="btn btn-outline">Nhập thư mục</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- BẢNG RÀ SOÁT & XÁC NHẬN TÁCH TRANG PDF THEO MSSV -->
+          <div id="batchReviewCard" class="card batch-review-card hidden">
+            <div class="batch-review-header">
+              <div>
+                <h3 id="batchReviewTitle">Rà soát nhận diện MSSV trước khi cắt lưu</h3>
+                <p class="muted-text" id="batchReviewSummary"></p>
+              </div>
+              <div class="inline-group">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="chkOnlyNeedsReview" />
+                  <span>Chỉ hiện trang cần kiểm tra</span>
+                </label>
+                <button class="btn btn-outline" id="btnCloseBatchReview">Đóng</button>
+                <button class="btn btn-success" id="btnCommitBatch">✅ Xác nhận &amp; Cắt lưu vào lớp</button>
+              </div>
+            </div>
+
+            <div class="batch-pages-list" id="batchPagesList"></div>
+          </div>
+
+          <!-- DANH SÁCH SINH VIÊN & ĐỢT THI ĐÃ CÓ TRONG LỚP -->
+          <div class="card">
+            <div class="section-head">
+              <h3>Danh sách bài thi hiện có trong lớp (<span id="rosterCount">0</span> sinh viên)</h3>
+              <span class="muted-text" id="rosterSessionsInfo"></span>
+            </div>
+            <div class="roster-table-wrap" id="rosterTableWrap"></div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: REVIEW & SIDE-BY-SIDE VIEWER ==================== -->
+        <section id="tabReview" class="tab-pane hidden">
+          <div id="noResultsBox" class="card empty-results-card">
+            <h3>Lớp này chưa chạy rà soát chữ viết</h3>
+            <p class="muted-text">Sau khi nạp ít nhất 2 đợt bài thi ở Bước 1, hãy bấm nút <strong>"🚀 Chạy rà soát AI"</strong> trên góc phải để hệ thống phân tích và mở màn hình đối chiếu.</p>
+          </div>
+
+          <div id="resultsContent" class="results-layout hidden">
+            <!-- SUMMARY KPI STRIP -->
+            <div class="kpi-strip">
+              <button class="kpi-card active" data-filter="all" id="kpiAll">
+                <span class="kpi-val" id="valTotal">0</span>
+                <span class="kpi-lbl">Tất cả sinh viên</span>
+              </button>
+              <button class="kpi-card kpi-danger" data-filter="flagged_clear" id="kpiClear">
+                <span class="kpi-val" id="valClear">0</span>
+                <span class="kpi-lbl">🔴 Nghi vấn Rõ</span>
+              </button>
+              <button class="kpi-card kpi-warn" data-filter="flagged_review" id="kpiWarn">
+                <span class="kpi-val" id="valReview">0</span>
+                <span class="kpi-lbl">🟠 Cần xem thêm</span>
+              </button>
+              <button class="kpi-card kpi-confirmed" data-filter="confirmed" id="kpiConfirmed">
+                <span class="kpi-val" id="valConfirmed">0</span>
+                <span class="kpi-lbl">📌 Đã xác nhận vi phạm</span>
+              </button>
+              <button class="kpi-card kpi-ok" data-filter="clean" id="kpiClean">
+                <span class="kpi-val" id="valClean">0</span>
+                <span class="kpi-lbl">✅ Không nghi vấn / Đã cho qua</span>
+              </button>
+
+              <div class="kpi-exports">
+                <a class="btn btn-outline btn-sm" id="lnkExportCsv" href="#" target="_blank">📥 Xuất Excel (CSV đã duyệt)</a>
+                <a class="btn btn-outline btn-sm" id="lnkExportHtml" href="#" target="_blank">📄 Tải Báo cáo HTML</a>
+              </div>
+            </div>
+
+            <!-- SPLIT MASTER-DETAIL VIEW -->
+            <div class="review-split">
+              <!-- CỘT TRÁI: DANH SÁCH SINH VIÊN -->
+              <div class="student-list-pane">
+                <div class="list-search-bar">
+                  <input type="text" id="inpSearchStudent" class="input-ctrl" placeholder="Tìm theo MSSV hoặc tên..." />
+                </div>
+                <div class="student-rows" id="studentRows"></div>
+              </div>
+
+              <!-- CỘT PHẢI: SIDE-BY-SIDE VIEWER & QUYẾT ĐỊNH GIẢNG VIÊN -->
+              <div class="viewer-pane" id="viewerPane">
+                <div id="viewerPlaceholder" class="viewer-empty">Chọn một sinh viên ở danh sách bên trái để đối chiếu bài thi.</div>
+
+                <div id="viewerActive" class="viewer-active hidden">
+                  <!-- STUDENT HEADER & TEACHER VERDICT BAR -->
+                  <div class="viewer-header-card">
+                    <div class="vh-top">
+                      <div>
+                        <h2 id="vwStudentTitle">24020607_HoangTuanPhuc</h2>
+                        <div class="vh-scores" id="vwScoresLine"></div>
+                        <div class="vh-notes" id="vwSystemNotes"></div>
+                      </div>
+
+                      <div class="teacher-decision-box">
+                        <div class="td-label">Quyết định duyệt của Giảng viên:</div>
+                        <div class="td-buttons">
+                          <button class="btn btn-sm td-btn" data-dec="confirmed" id="btnDecConfirmed">🔴 Xác nhận nghi vấn</button>
+                          <button class="btn btn-sm td-btn" data-dec="cleared" id="btnDecCleared">🟢 Báo nhầm / Cho qua</button>
+                          <button class="btn btn-sm td-btn" data-dec="pending" id="btnDecPending">⚪ Chưa duyệt</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="vh-note-row">
+                      <input type="text" id="inpTeacherNote" class="input-ctrl" placeholder="Ghi chú biên bản của giảng viên (VD: Đã đối chiếu chữ ký buổi 8 khác hẳn giữa kỳ, cần gọi đối chất)..." />
+                      <button class="btn btn-primary btn-sm" id="btnSaveNote">Lưu ghi chú</button>
+                      <span class="save-toast hidden" id="lblSaveToast">✓ Đã lưu</span>
+                    </div>
+
+                    <!-- PAIR CHIPS (CLICK ĐỂ MỞ CẶP BÀI TƯƠNG ỨNG) -->
+                    <div class="pair-chips-bar" id="vwPairChips"></div>
+                  </div>
+
+                  <!-- SIDE-BY-SIDE TOOLBAR -->
+                  <div class="sbs-toolbar">
+                    <div class="sbs-selectors">
+                      <label>Bài bên trái (A):
+                        <select id="selExamLeft" class="select-ctrl select-sm"></select>
+                      </label>
+                      <button class="btn btn-outline btn-sm" id="btnSwapSides" title="Đổi bên Trái ↔ Phải">⇄</button>
+                      <label>Bài bên phải (B):
+                        <select id="selExamRight" class="select-ctrl select-sm"></select>
+                      </label>
+                    </div>
+
+                    <div class="sbs-viewmode">
+                      <button class="mode-pill active" data-vmode="both">Gộp (Họ tên + Tự luận)</button>
+                      <button class="mode-pill" data-vmode="header">Soi kỹ Họ tên &amp; Mảnh cắt AI</button>
+                      <button class="mode-pill" data-vmode="fullpage">Nguyên trang giấy gốc</button>
+                    </div>
+
+                    <div class="sbs-zoom">
+                      <span>Phóng to:</span>
+                      <input type="range" id="rngZoom" min="60" max="220" value="100" step="10" />
+                      <span id="lblZoom">100%</span>
+                    </div>
+                  </div>
+
+                  <!-- 2 CỘT ẢNH ĐẶT CẠNH NHAU -->
+                  <div class="sbs-columns">
+                    <div class="sbs-col" id="colLeft">
+                      <div class="sbs-col-head">
+                        <strong id="lblLeftTitle">Đợt A</strong>
+                        <div class="page-nav hidden" id="navLeftPage">
+                          <button class="btn btn-outline btn-xs" id="btnLeftPrev">◀</button>
+                          <span id="lblLeftPage">Trang 1/1</span>
+                          <button class="btn btn-outline btn-xs" id="btnLeftNext">▶</button>
+                        </div>
+                      </div>
+                      <div class="sbs-canvas" id="canvasLeft"></div>
+                    </div>
+
+                    <div class="sbs-col" id="colRight">
+                      <div class="sbs-col-head">
+                        <strong id="lblRightTitle">Đợt B</strong>
+                        <div class="page-nav hidden" id="navRightPage">
+                          <button class="btn btn-outline btn-xs" id="btnRightPrev">◀</button>
+                          <span id="lblRightPage">Trang 1/1</span>
+                          <button class="btn btn-outline btn-xs" id="btnRightNext">▶</button>
+                        </div>
+                      </div>
+                      <div class="sbs-canvas" id="canvasRight"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL TẠO LỚP MỚI -->
+  <div id="modalNewClass" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Tạo Lớp / Kỳ thi mới</h3>
+      <form id="formCreateClass" class="stack-form">
+        <div class="form-row">
+          <label>Tên lớp học phần *</label>
+          <input type="text" id="inpNewClassName" class="input-ctrl" placeholder="VD: Trí tuệ nhân tạo - AIT2004_2" required />
+        </div>
+        <div class="form-row">
+          <label>Mã môn học (tuỳ chọn)</label>
+          <input type="text" id="inpNewCourseCode" class="input-ctrl" placeholder="VD: AIT2004" />
+        </div>
+        <div class="form-row">
+          <label>Học kỳ / Năm học (tuỳ chọn)</label>
+          <input type="text" id="inpNewSemester" class="input-ctrl" placeholder="VD: HK1 2026-2027" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="btnCancelModal">Huỷ</button>
+          <button type="submit" class="btn btn-primary">Tạo lớp</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PHÓNG TO ẢNH NHANH -->
+  <div id="modalLightbox" class="modal-backdrop hidden">
+    <div class="lightbox-inner">
+      <button class="btn btn-outline lightbox-close" id="btnCloseLightbox">✕ Đóng</button>
+      <img id="imgLightbox" src="" alt="Xem phóng to" />
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

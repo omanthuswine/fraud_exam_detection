@@ -1,0 +1,22 @@
+# Private student data, model weights, outputs, caches, backup archive
+data/
+weights/
+outputs/
+app_data/
+du_phong/
+.cache/
+.venv/
+raw data/
+bộ nhãn chéo/
+*.zip
+*.pth
+*.pdf
+*.npz
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
