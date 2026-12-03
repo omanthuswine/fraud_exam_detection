@@ -15,29 +15,59 @@ Hệ thống đối chiếu chữ viết của từng sinh viên theo **2 nhánh
 
 Yêu cầu **Python ≥ 3.10**, RAM từ 8 GB trở lên (chạy được trên cả CPU văn phòng lẫn GPU NVIDIA).
 
+### Bước 1: Tải mã nguồn
+```bash
+git clone https://github.com/omanthuswine/fraud_exam_detection.git
+cd fraud_exam_detection
+```
+
+### Bước 2: Tạo môi trường ảo và cài thư viện
+
+Trên **Windows (PowerShell)**:
 ```powershell
-# 1. Tạo và kích hoạt môi trường ảo
 python -m venv .venv
 .venv\Scripts\activate
-
-# 2. Cài đặt thư viện và gói thiho
 pip install .
 ```
 
-*(Sao chép thư mục trọng số `weights/` nội bộ vào thư mục gốc dự án trước khi chạy đối chiếu).*
+Trên **Linux / macOS**:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install .
+```
+
+*(Tuỳ chọn GPU NVIDIA: nếu máy có card đồ hoạ rời và muốn chạy nhanh hơn, cài bản PyTorch hỗ trợ CUDA từ [pytorch.org](https://pytorch.org/get-started/locally/) trước khi chạy `pip install .`.)*
+
+### Bước 3: Tải bộ trọng số mô hình (`weights/`)
+Vì dung lượng bộ trọng số (~860 MB) vượt giới hạn tệp tin trực tiếp của GitHub, các tệp trọng số được phát hành riêng ở mục **Releases** của repository này:
+
+1. Tải tệp `weights.zip` từ mục **Releases** (hoặc nhận thư mục `weights/` từ nhóm phát triển).
+2. Giải nén vào thư mục `weights/` ngay tại thư mục gốc dự án sao cho bên trong có đủ 8 cặp tệp `.pth` và `.json` (`m1_hoc_*.pth`, `m2_tru_*.pth`, `h1_hoc_*.pth`).
 
 ---
 
-## 2. Chạy Giao diện Web (Khuyên dùng)
+## 2. Cách chạy ứng dụng
 
-```powershell
-.venv\Scripts\python.exe -m thiho.cli serve --host 127.0.0.1 --port 8000
+### Giao diện Web (Khuyên dùng)
+
+Sau khi đã kích hoạt môi trường ảo `.venv`:
+```bash
+thiho serve --host 127.0.0.1 --port 8000
 ```
+*(Hoặc trên Windows có thể chạy trực tiếp không cần kích hoạt `.venv`: `.venv\Scripts\thiho.exe serve`)*
 
-Mở trình duyệt tại **`http://127.0.0.1:8000`** để sử dụng trọn bộ quy trình:
-1. **Nạp & Tách bài thi:** Tải lên xấp PDF quét chung cả lớp cho từng đợt thi (hệ thống tự đọc ô tô tròn MSSV 8 chữ số, tự ghép tờ tự luận đi kèm và cho rà sửa nhanh các trang tô mờ/bỏ trống), hoặc tải lên tệp `.zip` chia sẵn.
-2. **Chạy đối chiếu tự động:** Chỉ cần bấm 1 nút — hệ thống tự nhận diện lớp đang thi Tự luận, Trắc nghiệm hay Kết hợp để chọn nhánh phân tích phù hợp và hiển thị tiến độ trực tiếp.
+Mở trình duyệt tại **`http://127.0.0.1:8000`** và thao tác theo 3 bước:
+1. **Tạo lớp & Nạp bài thi:** Tải lên xấp PDF quét chung cả lớp cho từng đợt thi (hệ thống tự đọc ô tô tròn MSSV 8 chữ số, tự ghép tờ tự luận đi kèm, cho rà sửa nhanh các trang tô mờ và tải về bộ bài đã tách `.zip`), hoặc nhập tệp `.zip` đã tách sẵn theo sinh viên.
+2. **Chạy đối chiếu:** Bấm nút **Chạy đối chiếu** ở góc trên bên phải — hệ thống tự nhận diện lớp đang thi Tự luận, Trắc nghiệm hay Kết hợp để chọn nhánh phân tích phù hợp và hiển thị tiến độ trực tiếp.
 3. **So sánh trực quan & Xuất biên bản:** Đặt hai bài thi cạnh nhau để phóng to đối chiếu (*Họ tên & Chữ ký*, *Bài làm tự luận*, hoặc *Nguyên trang giấy gốc*), đánh dấu xác nhận của giảng viên và xuất bảng **Excel (CSV)** hoặc **Báo cáo HTML**.
+
+### Chạy qua dòng lệnh (tuỳ chọn)
+
+Nếu bạn đã có sẵn thư mục bài thi chia theo từng sinh viên (vd `data/lop_A/<MSSV>/<dot_thi>.pdf`):
+```bash
+thiho check --class-dir data/lop_A --out-dir outputs/lop_A
+```
 
 ---
 
