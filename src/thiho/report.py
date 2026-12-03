@@ -236,138 +236,127 @@ def write_check_html(
     for ex in exams:
         exams_by_sv.setdefault(ex.ref.mssv, []).append(ex)
 
-    models_present = [m for m in ("M1", "M2", "M0", "R0") if m in decisions_by_model]
-    has_hoten = header_decision is not None
-    counts = {
-        VERDICT_FLAGGED: sum(1 for v in verdicts if v.ket_luan == VERDICT_FLAGGED),
-        VERDICT_CLEAN: sum(1 for v in verdicts if v.ket_luan == VERDICT_CLEAN),
-        STATUS_LOW_TEXT: sum(1 for v in verdicts if v.ket_luan == STATUS_LOW_TEXT),
-        STATUS_ONLY_ONE: sum(1 for v in verdicts if v.ket_luan == STATUS_ONLY_ONE),
-    }
+    n_clear = sum(1 for v in verdicts if v.ket_luan == VERDICT_FLAGGED and v.muc == LEVEL_CLEAR)
+    n_review = sum(1 for v in verdicts if v.ket_luan == VERDICT_FLAGGED and v.muc != LEVEL_CLEAR)
+    n_clean = sum(1 for v in verdicts if v.ket_luan == VERDICT_CLEAN)
+    n_other = len(verdicts) - n_clear - n_review - n_clean
 
-    thresh_items: list[str] = []
-    for m in models_present:
-        d = decisions_by_model[m]
-        if d.enough_students and d.tau is not None and d.median is not None and d.mad is not None:
-            thresh_items.append(f"<li><strong>{m} (Tự luận)</strong>: ngưỡng τ = {d.tau:.3f} (trung vị = {d.median:.3f}, MAD = {d.mad:.3f})</li>")
-        else:
-            thresh_items.append(f"<li><strong>{m}</strong>: lớp dưới 10 sinh viên kiểm tra được, không đặt ngưỡng</li>")
-    if header_decision is not None and header_decision.enough_students and header_decision.tau is not None:
-        thresh_items.append(
-            f"<li><strong>H1 (Họ tên / Ngày sinh / Chữ ký)</strong>: ngưỡng τ = {header_decision.tau:.3f} (trung vị = {header_decision.median:.3f}, MAD = {header_decision.mad:.3f})</li>"
-        )
-
-    z_headers = "".join(f"<th>z_{m} (hạng)</th>" for m in models_present) + ("<th>z_hoten (hạng)</th>" if has_hoten else "")
     table_rows: list[str] = []
     for v in ordered:
-        z_cells: list[str] = []
-        alert_attr = ' class="cell-alert"'
-        for m in models_present:
-            z_val, rnk = v.z_by_model.get(m), v.rank_by_model.get(m)
-            if z_val is None:
-                z_cells.append("<td>—</td>")
-            else:
-                attr = alert_attr if z_val < -2.0 else ""
-                z_cells.append(f"<td{attr}>{z_val:.2f} <small>(#{rnk})</small></td>")
-        if has_hoten:
-            if v.z_hoten is None:
-                z_cells.append("<td>—</td>")
-            else:
-                attr = alert_attr if v.z_hoten < -2.0 else ""
-                z_cells.append(f"<td{attr}>{v.z_hoten:.2f} <small>(#{v.rank_hoten})</small></td>")
+        is_flagged = v.ket_luan == VERDICT_FLAGGED
+        if is_flagged:
+            kl_txt = "Nghi vấn rõ" if v.muc == LEVEL_CLEAR else "Cần xem thêm"
+            r_m1, r_m2 = v.set_results.get("M1"), v.set_results.get("M2")
+            dev = (
+                r_m1.deviant_session if r_m1 else (
+                    r_m2.deviant_session if r_m2 else (v.header_result.deviant_session if v.header_result else "")
+                )
+            )
+            reasons = []
+            if any((v.z_by_model.get(m) or 0.0) < -2.0 for m in ("M1", "M2")):
+                reasons.append("Lệch nét tự luận")
+            if v.z_hoten is not None and v.z_hoten < -2.0:
+                reasons.append("Lệch họ tên/chữ ký")
+            ly_do = "; ".join(reasons)
+        else:
+            kl_txt = "Bình thường" if v.ket_luan == VERDICT_CLEAN else v.ket_luan
+            dev = "—"
+            ly_do = ""
 
-        r_m1, r_m2 = v.set_results.get("M1"), v.set_results.get("M2")
-        dev_items = [f"{m}: {r.deviant_session}" for m, r in (("M1", r_m1), ("M2", r_m2)) if r is not None]
-        if v.header_result is not None:
-            dev_items.append(f"Họ tên: {v.header_result.deviant_session}")
-        pair_str = (
-            f"{r_m1.lowest_pair[0]} ↔ {r_m1.lowest_pair[1]} ({r_m1.lowest_pair_score:.2f})" if r_m1
-            else (f"{r_m2.lowest_pair[0]} ↔ {r_m2.lowest_pair[1]} ({r_m2.lowest_pair_score:.2f})" if r_m2 else "—")
-        )
-        score_str = ", ".join(f"{m}: {r.score:.2f}" for m, r in (("M1", r_m1), ("M2", r_m2)) if r is not None) or "—"
-        row_cls = "row-flagged" if v.ket_luan == VERDICT_FLAGGED else ""
-        muc_txt = f" ({html.escape(v.muc)})" if v.muc else ""
+        row_cls = "row-flagged" if is_flagged else ""
         table_rows.append(
             f"""<tr class="{row_cls}">
+              <td><code>{html.escape(v.mssv)}</code></td>
               <td>{html.escape(v.student)}</td>
-              <td>{v.num_usable_exams}/{v.num_exams}</td>
-              <td><strong>{html.escape(v.ket_luan)}{muc_txt}</strong></td>
-              {''.join(z_cells)}
-              <td>{html.escape(score_str)}</td>
-              <td>{html.escape(', '.join(dev_items) or '—')}</td>
-              <td>{html.escape(pair_str)}</td>
-              <td>{html.escape('; '.join(v.notes))}</td>
+              <td>{v.num_exams}</td>
+              <td><strong>{html.escape(kl_txt)}</strong></td>
+              <td>{html.escape(dev or '—')}</td>
+              <td>{html.escape(ly_do)}</td>
             </tr>"""
         )
 
-    review_targets = [v for v in ordered if v.ket_luan in (VERDICT_FLAGGED, STATUS_LOW_TEXT)]
-    review_html = _render_student_cards(review_targets, exams_by_sv) or "<p>Không có sinh viên nào bị báo hoặc thiếu chữ.</p>"
+    review_targets = [v for v in ordered if v.ket_luan == VERDICT_FLAGGED]
+    review_blocks: list[str] = []
+    for v in review_targets:
+        sv_exams = exams_by_sv.get(v.mssv, [])
+        r_m1, r_m2 = v.set_results.get("M1"), v.set_results.get("M2")
+        dev = (
+            r_m1.deviant_session if r_m1 else (
+                r_m2.deviant_session if r_m2 else (v.header_result.deviant_session if v.header_result else "")
+            )
+        )
+        cards = []
+        for ex in sv_exams:
+            sess = html.escape(ex.ref.session)
+            is_dev = ex.ref.session == dev
+            hdr_b64 = _encode_img_b64(ex.header, max_width=420)
+            prv_b64 = _encode_img_b64(ex.preview, max_width=520)
+            hdr_tag = f'<img src="data:image/jpeg;base64,{hdr_b64}" class="hdr-img"/>' if hdr_b64 else '<div class="empty-img">Không có ảnh vùng tên</div>'
+            prv_tag = f'<img src="data:image/jpeg;base64,{prv_b64}" class="work-img"/>' if prv_b64 else '<div class="empty-img">Không có bài tự luận</div>'
+            cards.append(
+                f"""<div class="exam-card {'deviant' if is_dev else ''}">
+                  <div class="exam-title"><strong>{sess}</strong> {'<span class="badge-danger">Đợt nghi vấn</span>' if is_dev else ''}</div>
+                  <div class="img-label">Họ tên &amp; Chữ ký</div>{hdr_tag}
+                  <div class="img-label">Bài làm tự luận</div>{prv_tag}
+                </div>"""
+            )
+        kl_txt = "Nghi vấn rõ" if v.muc == LEVEL_CLEAR else "Cần xem thêm"
+        review_blocks.append(
+            f"""<div class="student-panel">
+              <h3>{html.escape(v.student)} — {kl_txt}</h3>
+              <div class="exam-grid">{''.join(cards)}</div>
+            </div>"""
+        )
 
-    ref_model = "M1" if "M1" in decisions_by_model else (models_present[0] if models_present else "H1")
-    if ref_model == "H1":
-        clean_top3 = sorted([v for v in verdicts if v.z_hoten is not None], key=lambda v: float(v.z_hoten or -999.0), reverse=True)[:3]
-    else:
-        clean_top3 = sorted([v for v in verdicts if v.z_by_model.get(ref_model) is not None], key=lambda v: float(v.z_by_model[ref_model] or -999.0), reverse=True)[:3]
-    top3_html = _render_student_cards(clean_top3, exams_by_sv)
-    models_label = ", ".join([*models_present, *(["H1 (z_hoten)"] if has_hoten else [])])
+    review_html = "\n".join(review_blocks) or "<p>Không có hồ sơ nào cần xem lại.</p>"
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
 
     doc = f"""<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="utf-8"/>
-  <title>Báo cáo sàng lọc thi hộ — {html.escape(class_name)}</title>
+  <title>Báo cáo đối chiếu chữ viết — {html.escape(class_name)}</title>
   <style>
-    body {{ font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 24px; color: #1e293b; background: #f8fafc; line-height: 1.5; }}
-    h1, h2, h3 {{ color: #0f172a; }}
-    .box {{ background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; }}
-    .guide {{ background: #eff6ff; border-color: #93c5fd; }}
-    table {{ width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }}
-    th, td {{ border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; vertical-align: top; }}
-    th {{ background: #f1f5f9; }}
+    body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; margin: 28px auto; max-width: 1120px; padding: 0 20px; color: #18181b; background: #fafafa; line-height: 1.5; font-size: 14px; }}
+    h1 {{ font-size: 20px; margin: 0 0 6px; }}
+    h2 {{ font-size: 16px; margin: 26px 0 10px; }}
+    h3 {{ font-size: 15px; margin: 0 0 12px; }}
+    .meta {{ color: #71717a; font-size: 13px; margin-bottom: 18px; }}
+    .summary {{ display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }}
+    .stat {{ background: #fff; border: 1px solid #e4e4e7; border-radius: 8px; padding: 10px 16px; min-width: 130px; }}
+    .stat b {{ display: block; font-size: 20px; }}
+    .stat span {{ font-size: 12px; color: #71717a; }}
+    table {{ width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e4e4e7; }}
+    th, td {{ border-bottom: 1px solid #e4e4e7; padding: 9px 12px; text-align: left; }}
+    th {{ background: #f4f4f5; font-size: 12.5px; color: #52525b; }}
     .row-flagged {{ background: #fef2f2; }}
-    .cell-alert {{ background: #fecaca; color: #991b1b; font-weight: 700; }}
-    .student-panel {{ background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; margin-bottom: 18px; }}
-    .exam-grid {{ display: flex; gap: 16px; flex-wrap: wrap; }}
-    .exam-card {{ border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; width: 320px; background: #f8fafc; }}
-    .exam-card.deviant {{ border: 2px solid #dc2626; background: #fff5f5; }}
-    .exam-title {{ margin-bottom: 8px; }}
-    .badge {{ display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 12px; margin-left: 4px; }}
-    .badge-danger {{ background: #dc2626; color: #fff; }}
-    .badge-ok {{ background: #e2e8f0; color: #334155; }}
-    .badge-muted {{ background: #fef3c7; color: #92400e; }}
-    .img-label {{ font-size: 12px; color: #475569; margin: 6px 0 4px; }}
-    .hdr-img, .work-img {{ width: 100%; height: auto; border: 1px solid #cbd5e1; background: #fff; }}
-    .empty-img {{ padding: 14px; background: #f1f5f9; color: #64748b; font-size: 12px; text-align: center; }}
-    .meta-line {{ color: #475569; font-size: 13px; margin-top: 4px; }}
+    .student-panel {{ background: #fff; border: 1px solid #e4e4e7; border-radius: 8px; padding: 16px; margin-bottom: 16px; }}
+    .exam-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }}
+    .exam-card {{ border: 1px solid #e4e4e7; border-radius: 6px; padding: 10px; background: #fafafa; }}
+    .exam-card.deviant {{ border-color: #dc2626; background: #fef2f2; }}
+    .exam-title {{ margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }}
+    .badge-danger {{ background: #dc2626; color: #fff; padding: 2px 7px; border-radius: 999px; font-size: 11px; }}
+    .img-label {{ font-size: 11.5px; color: #71717a; margin: 8px 0 4px; text-transform: uppercase; }}
+    .hdr-img, .work-img {{ width: 100%; height: auto; border: 1px solid #e4e4e7; background: #fff; border-radius: 4px; }}
+    .empty-img {{ padding: 12px; background: #f4f4f5; color: #71717a; font-size: 12px; text-align: center; border-radius: 4px; }}
   </style>
 </head>
 <body>
-  <h1>Báo cáo sàng lọc chữ viết tay — Lớp {html.escape(class_name)}</h1>
-  <div class="box">
-    <p><strong>Thời gian xuất:</strong> {now_str} | <strong>Mô hình đã chạy:</strong> {models_label}</p>
-    <p><strong>Tổng hợp ({len(verdicts)} sinh viên):</strong>
-      CÓ THỂ THI HỘ: <strong>{counts[VERDICT_FLAGGED]}</strong> ·
-      Không thi hộ: <strong>{counts[VERDICT_CLEAN]}</strong> ·
-      Không đủ chữ: <strong>{counts[STATUS_LOW_TEXT]}</strong> ·
-      Chỉ có 1 bài: <strong>{counts[STATUS_ONLY_ONE]}</strong>
-    </p>
-    <ul>{''.join(thresh_items)}</ul>
+  <h1>Báo cáo đối chiếu chữ viết — {html.escape(class_name)}</h1>
+  <div class="meta">Thời gian xuất: {now_str} · Tổng số sinh viên: {len(verdicts)}</div>
+  <div class="summary">
+    <div class="stat"><b style="color:#b91c1c">{n_clear}</b><span>Nghi vấn rõ</span></div>
+    <div class="stat"><b style="color:#b45309">{n_review}</b><span>Cần xem thêm</span></div>
+    <div class="stat"><b style="color:#15803d">{n_clean}</b><span>Bình thường</span></div>
+    <div class="stat"><b>{n_other}</b><span>Không đủ bài</span></div>
   </div>
-  <div class="box guide">
-    <h2>Cách đọc báo cáo</h2>
-    <p>Chỉ số <strong>z</strong> đo mức độ lệch chữ viết giữa các đợt thi của sinh viên so với trung vị lớp; khi <strong>z &lt; −2.0</strong> mô hình gắn cờ nghi vấn.<br/>
-    Mức <strong>"Rõ"</strong> nghĩa là nhiều mô hình độc lập cùng báo; mức <strong>"Cần xem"</strong> là chỉ 1 nhánh báo để người duyệt đối chiếu ảnh trực quan bên dưới.</p>
-  </div>
-  <h2>1. Bảng kết quả toàn lớp</h2>
+  <h2>1. Hồ sơ cần kiểm tra</h2>
+  {review_html}
+  <h2>2. Danh sách toàn lớp</h2>
   <table>
-    <thead><tr><th>Sinh viên</th><th>Bài đủ chữ</th><th>Kết luận</th>{z_headers}<th>Điểm bộ</th><th>Bài lệch nhất</th><th>Cặp thấp nhất</th><th>Ghi chú</th></tr></thead>
+    <thead><tr><th>MSSV</th><th>Sinh viên</th><th>Số đợt</th><th>Kết luận</th><th>Đợt nghi vấn</th><th>Lý do</th></tr></thead>
     <tbody>{''.join(table_rows)}</tbody>
   </table>
-  <h2>2. Hồ sơ cần xem lại</h2>
-  {review_html}
-  <h2>3. Giống nhau nhất trong lớp (mốc đối chiếu theo {ref_model})</h2>
-  {top3_html}
 </body>
 </html>"""
     path = Path(out_path)

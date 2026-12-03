@@ -1,55 +1,66 @@
-# ThiHo AI — Hệ thống sàng lọc thi hộ qua chữ viết tay
+# ThiHo — Hệ thống Sàng lọc Thi hộ qua Chữ viết tay
 
-Ứng dụng sản phẩm hỗ trợ Giảng viên & Phòng Khảo thí phát hiện dấu hiệu thi hộ qua chữ viết tay trên bài thi giấy quét PDF qua nhiều đợt kiểm tra, kết hợp **2 nhánh độc lập**:
-- **Nhánh 1 — Bài làm tự luận (`M1 + M2`):** Mạng ConvNeXt-tiny + VLAD (`16.896` chiều) + Exemplar-SVM + LOO (`z_M1`, `z_M2`).
-- **Nhánh 2 — Thông tin đầu trang (`H1`):** Tách thông minh Họ tên, Ngày sinh & Chữ ký (`96×256`) + đối sánh đàn hồi theo cột (`z_hoten`), xử lý trọn vẹn cả đề thi **100% trắc nghiệm** và bài bỏ giấy trắng.
+Ứng dụng hỗ trợ Giảng viên và Phòng Khảo thí phát hiện dấu hiệu thi hộ trên bài thi giấy (được quét thành PDF hoặc ảnh) qua nhiều đợt kiểm tra trong cùng một học phần.
 
-> **Lưu ý riêng tư:** Không đưa dữ liệu bài thi thật (`data/`, `app_data/`), trọng số (`weights/`), hay thư mục dự phòng (`du_phong/`) lên kho mã công khai (đã khoá sẵn trong `.gitignore`).
+Hệ thống đối chiếu chữ viết của từng sinh viên theo **2 nhánh độc lập**:
+- **Nhánh Bài làm tự luận:** Phân tích thói quen nét chữ trên phần bài làm (không phụ thuộc nội dung câu trả lời) khi bài viết có từ khoảng 2–3 dòng chữ trở lên.
+- **Nhánh Thông tin đầu trang:** Tự động tách sạch và so sánh *Họ tên*, *Ngày sinh*, *Chữ ký* — xử lý trọn vẹn cả đề **100% trắc nghiệm** lẫn các bài bỏ giấy trắng.
+
+> Xem chi tiết kiến trúc, cách hoạt động của thuật toán và kết quả kiểm chứng thực tế tại **[BAO_CAO.md](BAO_CAO.md)**.  
+
 
 ---
 
-## 1. Khởi chạy Giao diện Web Sản phẩm (`thiho serve`)
+## 1. Cài đặt
+
+Yêu cầu **Python ≥ 3.10**, RAM từ 8 GB trở lên (chạy được trên cả CPU văn phòng lẫn GPU NVIDIA).
 
 ```powershell
-# Trên Windows (.venv):
+# 1. Tạo và kích hoạt môi trường ảo
+python -m venv .venv
+.venv\Scripts\activate
+
+# 2. Cài đặt thư viện và gói thiho
+pip install .
+```
+
+*(Sao chép thư mục trọng số `weights/` nội bộ vào thư mục gốc dự án trước khi chạy đối chiếu).*
+
+---
+
+## 2. Chạy Giao diện Web (Khuyên dùng)
+
+```powershell
 .venv\Scripts\python.exe -m thiho.cli serve --host 127.0.0.1 --port 8000
 ```
 
-Mở trình duyệt tại **`http://127.0.0.1:8000`** để sử dụng trọn bộ tính năng:
-1. **Tự động đọc ô tô tròn MSSV (`8×10`)** để xẻ xấp PDF quét chung cả lớp về đúng từng sinh viên (có bước rà sửa trực quan cho trang tô mờ / bỏ trống), hoặc nhập tệp `.zip`.
-2. **Chạy rà soát AI ngầm** có thanh tiến độ thực tế.
-3. **Đối chiếu bài thi Side-by-Side** (xem gộp, xem mảnh cắt sạch AI, hoặc lật từng trang giấy gốc + phóng to `60%–220%`), gắn nhãn quyết định duyệt của giảng viên và xuất biên bản **Excel CSV / HTML**.
+Mở trình duyệt tại **`http://127.0.0.1:8000`** để sử dụng trọn bộ quy trình:
+1. **Nạp & Tách bài thi:** Tải lên xấp PDF quét chung cả lớp cho từng đợt thi (hệ thống tự đọc ô tô tròn MSSV 8 chữ số, tự ghép tờ tự luận đi kèm và cho rà sửa nhanh các trang tô mờ/bỏ trống), hoặc tải lên tệp `.zip` chia sẵn.
+2. **Chạy đối chiếu tự động:** Chỉ cần bấm 1 nút — hệ thống tự nhận diện lớp đang thi Tự luận, Trắc nghiệm hay Kết hợp để chọn nhánh phân tích phù hợp và hiển thị tiến độ trực tiếp.
+3. **So sánh trực quan & Xuất biên bản:** Đặt hai bài thi cạnh nhau để phóng to đối chiếu (*Họ tên & Chữ ký*, *Bài làm tự luận*, hoặc *Nguyên trang giấy gốc*), đánh dấu xác nhận của giảng viên và xuất bảng **Excel (CSV)** hoặc **Báo cáo HTML**.
 
 ---
 
-## 2. Cấu trúc mã nguồn tinh gọn (`src/thiho/`)
+## 3. Cấu trúc mã nguồn (`src/thiho/`)
 
 ```text
-src/thiho/
-  ├── config.py          # Đọc cấu hình chuẩn từ configs/default.yaml
-  ├── preprocess.py      # Đọc PDF 200 DPI, căn phẳng 4 góc đen, nhận diện loại phiếu & xoá dòng kẻ
-  ├── essay_engine.py    # Nhánh 1 (Tự luận): Mạng ConvNeXt, nạp trọng số, VLAD, E-SVM, LOO & hợp nhất kết luận
-  ├── header_engine.py   # Nhánh 2 (Đầu trang): Tách sạch Họ tên/Ngày sinh/Chữ ký & chấm chữ ngắn H1 (z_hoten)
-  ├── ingest.py          # Đọc ô tô tròn MSSV + Tự động xẻ xấp PDF cả lớp / nhập ZIP / nhập thư mục
-  ├── report.py          # Xuất file Excel CSV & báo cáo HTML độc lập
-  ├── cli.py             # Lệnh sản phẩm: `thiho serve` (mở Web) và `thiho check` (chấm bằng dòng lệnh)
-  └── web/               # Backend FastAPI, quản lý lớp chạy ngầm & giao diện Web (static/)
+├── configs/default.yaml       # Cấu hình khổ giấy, toạ độ cắt vùng và ngưỡng chấm
+├── src/thiho/
+│   ├── config.py              # Đọc cấu hình chuẩn
+│   ├── preprocess.py          # Đọc PDF, căn phẳng 4 góc đen, nhận diện loại phiếu & xoá dòng kẻ
+│   ├── essay_engine.py        # Nhánh đối chiếu bài làm tự luận và tổng hợp kết luận theo lớp
+│   ├── header_engine.py       # Nhánh tách sạch & đối chiếu Họ tên, Ngày sinh, Chữ ký đầu trang
+│   ├── ingest.py              # Đọc lưới tô tròn MSSV, xẻ xấp PDF cả lớp & nhập tệp ZIP
+│   ├── report.py              # Xuất bảng kết quả Excel CSV và báo cáo HTML độc lập
+│   ├── cli.py                 # Giao diện dòng lệnh (`serve` và `check`)
+│   └── web/                   # Máy chủ FastAPI, quản lý lớp chạy ngầm và giao diện Web
+└── tests/test_product.py      # Bộ kiểm thử tự động toàn diện
 ```
-
-*(Toàn bộ mã nguồn huấn luyện/đánh giá nhãn chéo cũ, tài liệu đặc tả cũ và dữ liệu đối chứng được lưu trữ nguyên vẹn trong thư mục `du_phong/` — đã đưa vào `.gitignore`).*
 
 ---
 
-## 3. Chạy bằng dòng lệnh (`thiho check`) & Kiểm thử
+## 4. Kiểm thử tự động
 
 ```powershell
-# Chấm trực tiếp một thư mục lớp bằng CLI:
-.venv\Scripts\python.exe -m thiho.cli check data/data_thi `
-    --m1 weights/m1_hoc_dev.pth weights/m1_hoc_test.pth `
-    --m2 weights/m2_tru_0.pth weights/m2_tru_1.pth weights/m2_tru_2.pth weights/m2_tru_3.pth `
-    --h1 weights/h1_hoc_dev.pth weights/h1_hoc_test.pth `
-    --out app_data/cli_ket_qua
-
-# Chạy bộ kiểm thử tự động:
 .venv\Scripts\pytest.exe -v
 ```

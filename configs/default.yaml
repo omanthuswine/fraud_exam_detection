@@ -45,13 +45,13 @@ sheet:
   gop_r0_min: 275.0
   regions_150:
     gop:
-      header: [150, 160, 640, 325]
+      header: [150, 150, 640, 345]
       work: [20, 770, 1060, 1352]
     tuluan:
-      header: [185, 158, 640, 335]
+      header: [185, 148, 640, 360]
       work: [20, 450, 1060, 1545]
     tracnghiem:
-      header: [185, 158, 640, 335]
+      header: [185, 148, 640, 360]
       work: null
 
 binarize:

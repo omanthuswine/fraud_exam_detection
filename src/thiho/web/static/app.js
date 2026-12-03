@@ -49,17 +49,25 @@ function openLightbox(src) {
 async function loadSystemInfo() {
   try {
     const info = await api("/api/system");
-    document.getElementById("sysDevice").textContent = info.device_label;
-    document.getElementById("sysModels").textContent =
-      info.available_models.length > 0
-        ? `Mô hình sẵn sàng: ${info.available_models.join(", ")}`
-        : "Chưa thấy trọng số trong weights/";
     if (info.has_demo_folder) {
       document.getElementById("btnQuickDemo").classList.remove("hidden");
     }
-  } catch (err) {
-    document.getElementById("sysDevice").textContent = "Không kết nối được máy chủ";
-  }
+  } catch (err) {}
+}
+
+function sheetTypeLabel(code) {
+  if (code === "gop") return "Phiếu gộp";
+  if (code === "tracnghiem") return "Phiếu trắc nghiệm";
+  if (code === "tuluan") return "Giấy tự luận";
+  return "Chưa rõ mẫu giấy";
+}
+
+function describeDeviation(zVal) {
+  if (zVal === null || zVal === undefined) return "Chưa đánh giá";
+  if (zVal < -2.5) return "Khác biệt rất rõ";
+  if (zVal < -2.0) return "Khác biệt đáng chú ý";
+  if (zVal < -1.2) return "Hơi khác nhẹ";
+  return "Bình thường";
 }
 
 async function refreshClassList(autoSelectId = null) {
@@ -130,7 +138,8 @@ async function reloadCurrentClass() {
   const sessText = cls.sessions.length > 0 ? cls.sessions.join(", ") : "Chưa có bài thi";
   document.getElementById("clsSubStats").textContent =
     `${cls.num_students} sinh viên · ${cls.num_exams} bài thi · Các đợt: ${sessText}` +
-    (cls.last_run_at ? ` · Chấm lần cuối: ${cls.last_run_at}` : "");
+    (cls.detected_exam_label ? ` · ${cls.detected_exam_label}` : "") +
+    (cls.last_run_at ? ` · Chấm lúc ${cls.last_run_at}` : "");
 
   renderRoster(cls);
   renderBatchHistory(cls.batches || []);
@@ -158,6 +167,16 @@ function renderRoster(cls) {
   const sessions = cls.sessions || [];
   document.getElementById("rosterSessionsInfo").textContent =
     sessions.length > 0 ? `Đợt thi: ${sessions.join(" | ")}` : "";
+
+  const dlAll = document.getElementById("lnkDownloadAllZip");
+  if (dlAll) {
+    if (cls.num_exams > 0) {
+      dlAll.href = `/api/classes/${encodeURIComponent(cls.id)}/export/exams-zip`;
+      dlAll.classList.remove("hidden");
+    } else {
+      dlAll.classList.add("hidden");
+    }
+  }
 
   const wrap = document.getElementById("rosterTableWrap");
   if (!cls.roster || cls.roster.length === 0) {
@@ -208,10 +227,14 @@ function renderBatchHistory(batches) {
         b.status === "committed"
           ? `<span class="pill pill-ok">Đã cắt lưu</span>`
           : `<span class="pill pill-warn">Chờ xác nhận (${b.needs_review_count} trang cần xem)</span>`;
+      const dlBtn =
+        b.status === "committed"
+          ? `<a class="btn btn-outline btn-xs" href="/api/classes/${encodeURIComponent(state.currentClassId)}/export/exams-zip?session=${encodeURIComponent(b.session_name)}" target="_blank">Tải về (.zip)</a>`
+          : "";
       return `
         <div class="batch-hist-item">
           <span>Đợt <strong>${esc(b.session_name)}</strong> · ${b.total_pages} trang ${stBadge}</span>
-          <button class="btn btn-outline btn-xs btn-open-batch" data-bid="${esc(b.batch_id)}">Xem / Sửa</button>
+          <span class="inline-group">${dlBtn}<button class="btn btn-outline btn-xs btn-open-batch" data-bid="${esc(b.batch_id)}">Xem / Sửa</button></span>
         </div>`;
     })
     .join("");
@@ -264,14 +287,14 @@ function renderBatchPages() {
       const imgSrc = p.preview_b64 ? `data:image/jpeg;base64,${p.preview_b64}` : "";
       const issuesHtml =
         p.issues && p.issues.length > 0
-          ? `<div style="color:#b45309;font-size:12px;margin-top:4px;">⚠️ ${esc(p.issues.join("; "))}</div>`
-          : `<div style="color:#16a34a;font-size:12px;margin-top:4px;">✓ Khớp rõ ô tô tròn (độ tin cậy ${Math.round(p.confidence * 100)}%)</div>`;
+          ? `<div style="color:#b45309;font-size:12px;margin-top:4px;">Cần kiểm tra: ${esc(p.issues.join("; "))}</div>`
+          : `<div style="color:#15803d;font-size:12px;margin-top:4px;">Độ tin cậy ${Math.round(p.confidence * 100)}%</div>`;
 
       return `
         <div class="batch-page-row ${warnCls}" data-iid="${esc(p.item_id)}">
           <div>
             <strong>${esc(p.source_name)}</strong>
-            <div style="font-size:12px;color:#64748b;">Trang ${p.page_index + 1} · Loại: <code>${esc(p.sheet_type)}</code></div>
+            <div style="font-size:12px;color:#64748b;">Trang ${p.page_index + 1} · ${esc(sheetTypeLabel(p.sheet_type))}</div>
             ${issuesHtml}
           </div>
 
@@ -443,22 +466,21 @@ function renderStudentList() {
       const dec = (s.review && s.review.decision) || "pending";
       let badgeHtml = `<span class="pill pill-neutral">${esc(s.ket_luan)}</span>`;
       if (dec === "confirmed") {
-        badgeHtml = `<span class="pill pill-danger">📌 Đã xác nhận vi phạm</span>`;
+        badgeHtml = `<span class="pill pill-danger"><span class="dot dot-danger"></span>Vi phạm</span>`;
       } else if (dec === "cleared") {
-        badgeHtml = `<span class="pill pill-ok">✓ Đã cho qua</span>`;
+        badgeHtml = `<span class="pill pill-ok"><span class="dot dot-ok"></span>Hợp lệ</span>`;
       } else if (s.ket_luan === "CÓ THỂ THI HỘ") {
         badgeHtml =
           s.muc === "Rõ"
-            ? `<span class="pill pill-danger">🔴 Nghi vấn Rõ</span>`
-            : `<span class="pill pill-warn">🟠 Cần xem</span>`;
+            ? `<span class="pill pill-danger"><span class="dot dot-danger"></span>Nghi vấn rõ</span>`
+            : `<span class="pill pill-warn"><span class="dot dot-warn"></span>Cần xem</span>`;
       } else if (s.ket_luan === "Không thi hộ") {
-        badgeHtml = `<span class="pill pill-ok">Bình thường</span>`;
+        badgeHtml = `<span class="pill pill-neutral">Bình thường</span>`;
       }
 
-      const zParts = [];
-      if (s.z_M1 !== null && s.z_M1 !== undefined) zParts.push(`M1:${s.z_M1.toFixed(2)}`);
-      if (s.z_M2 !== null && s.z_M2 !== undefined) zParts.push(`M2:${s.z_M2.toFixed(2)}`);
-      if (s.z_hoten !== null && s.z_hoten !== undefined) zParts.push(`Tên:${s.z_hoten.toFixed(2)}`);
+      const isFlagged = s.ket_luan === "CÓ THỂ THI HỘ";
+      const devMain = s.deviant_M1 || s.deviant_M2 || s.deviant_hoten;
+      const rightMeta = isFlagged && devMain ? `Đợt nghi vấn: ${devMain}` : "";
 
       return `
         <div class="st-row ${s.mssv === state.selectedMssv ? "selected" : ""}" data-mssv="${esc(s.mssv)}">
@@ -467,8 +489,8 @@ function renderStudentList() {
             ${badgeHtml}
           </div>
           <div class="st-row-sub">
-            <span>${s.num_exams} bài (${s.num_usable_exams} đủ chữ)</span>
-            <span style="font-family:Consolas,monospace">${zParts.join(" · ") || "—"}</span>
+            <span>${s.num_exams} đợt thi</span>
+            <span>${esc(rightMeta)}</span>
           </div>
         </div>`;
     })
@@ -495,37 +517,52 @@ function selectStudent(mssv) {
   document.getElementById("viewerPlaceholder").classList.add("hidden");
   document.getElementById("viewerActive").classList.remove("hidden");
 
-  document.getElementById("vwStudentTitle").textContent =
-    `${s.student} — ${s.ket_luan}${s.muc ? ` (${s.muc})` : ""}`;
+  const isFlagged = s.ket_luan === "CÓ THỂ THI HỘ";
+  const statusLabel = isFlagged
+    ? s.muc === "Rõ"
+      ? "Nghi vấn rõ"
+      : "Cần xem thêm"
+    : s.ket_luan === "Không thi hộ"
+    ? "Bình thường"
+    : s.ket_luan;
+  document.getElementById("vwStudentTitle").textContent = `${s.student} — ${statusLabel}`;
 
-  const zTokens = [];
-  if (s.z_M1 !== null) zTokens.push(`z_M1 = ${s.z_M1.toFixed(2)} (#${s.rank_M1})`);
-  if (s.z_M2 !== null) zTokens.push(`z_M2 = ${s.z_M2.toFixed(2)} (#${s.rank_M2})`);
-  if (s.z_M0 !== null) zTokens.push(`z_M0 = ${s.z_M0.toFixed(2)} (#${s.rank_M0})`);
-  if (s.z_hoten !== null) zTokens.push(`z_hoten = ${s.z_hoten.toFixed(2)} (#${s.rank_hoten})`);
-  document.getElementById("vwScoresLine").textContent = zTokens.join("   |   ") || "Chưa đủ dữ liệu tính điểm z";
+  const worstEssayZ =
+    s.z_M1 !== null && s.z_M2 !== null
+      ? Math.min(s.z_M1, s.z_M2)
+      : s.z_M1 !== null
+      ? s.z_M1
+      : s.z_M2;
+  const essayAlert = worstEssayZ !== null && worstEssayZ < -2.0;
+  const headerAlert = s.z_hoten !== null && s.z_hoten < -2.0;
+  const devSess = s.deviant_M1 || s.deviant_M2 || s.deviant_hoten;
 
-  const devTokens = [];
-  if (s.deviant_M1) devTokens.push(`Bài lệch M1: ${s.deviant_M1}`);
-  if (s.deviant_M2) devTokens.push(`Bài lệch M2: ${s.deviant_M2}`);
-  if (s.deviant_hoten) devTokens.push(`Bài lệch Họ tên: ${s.deviant_hoten}`);
-  const allNotes = [...devTokens, ...(s.notes || [])];
-  document.getElementById("vwSystemNotes").textContent = allNotes.join(" · ");
+  if (isFlagged) {
+    const reasons = [];
+    if (essayAlert) reasons.push("bài làm tự luận");
+    if (headerAlert) reasons.push("họ tên/chữ ký đầu trang");
+    document.getElementById("vwScoresLine").textContent =
+      `Phát hiện khác biệt ở ${reasons.join(" và ") || "nét chữ"}` + (devSess ? ` · Đợt nghi vấn: ${devSess}` : "");
+    document.getElementById("vwSystemNotes").textContent = "";
+  } else if (s.ket_luan === "Không thi hộ") {
+    document.getElementById("vwScoresLine").textContent = "Nét chữ nhất quán giữa các đợt thi.";
+    document.getElementById("vwSystemNotes").textContent = "";
+  } else {
+    document.getElementById("vwScoresLine").textContent = "Không đủ bài thi để đối chiếu.";
+    document.getElementById("vwSystemNotes").textContent = "";
+  }
 
   // Trạng thái giảng viên duyệt
   const rv = s.review || { decision: "pending", note: "" };
   updateDecisionButtonsUI(rv.decision);
   document.getElementById("inpTeacherNote").value = rv.note || "";
 
-  // Render các chip cặp bài
-  renderPairChips(s);
-
   // Đổ danh sách đợt thi vào 2 dropdown Trái & Phải
   const exams = s.exams || [];
   const selL = document.getElementById("selExamLeft");
   const selR = document.getElementById("selExamRight");
   const optsHtml = exams
-    .map((ex) => `<option value="${esc(ex.session)}">${esc(ex.session)} (${ex.strokes} nét · ${ex.num_pages} trang)</option>`)
+    .map((ex) => `<option value="${esc(ex.session)}">${esc(ex.session)} (${ex.num_pages} trang)</option>`)
     .join("");
   selL.innerHTML = optsHtml;
   selR.innerHTML = optsHtml;
@@ -587,27 +624,14 @@ async function saveReviewDecision(newDecision = null) {
 function renderPairChips(s) {
   const bar = document.getElementById("vwPairChips");
   const chips = [];
-  const m1Pairs = s.pairs_M1 || [];
-  const htPairs = s.pairs_hoten || [];
-
-  if (m1Pairs.length > 0) {
-    const sorted = [...m1Pairs].sort((x, y) => x.score - y.score);
+  const refPairs = (s.pairs_M1 && s.pairs_M1.length > 0) ? s.pairs_M1 : (s.pairs_hoten || []);
+  if (refPairs.length > 0) {
+    const sorted = [...refPairs].sort((x, y) => x.score - y.score);
     sorted.forEach((p, idx) => {
-      const htMatch = htPairs.find(
-        (h) => (h.a === p.a && h.b === p.b) || (h.a === p.b && h.b === p.a)
-      );
-      const htTxt = htMatch ? ` | Tên: ${htMatch.score.toFixed(2)}` : "";
+      const hint = idx === 0 ? " — khác nhau nhiều nhất" : idx === sorted.length - 1 ? " — giống nhau nhất" : "";
       chips.push(`
         <button class="pair-chip ${idx === 0 ? "worst" : ""}" data-a="${esc(p.a)}" data-b="${esc(p.b)}">
-          ${esc(p.a)} ↔ ${esc(p.b)} (M1: ${p.score.toFixed(2)}${htTxt})
-        </button>`);
-    });
-  } else if (htPairs.length > 0) {
-    const sorted = [...htPairs].sort((x, y) => x.score - y.score);
-    sorted.forEach((p, idx) => {
-      chips.push(`
-        <button class="pair-chip ${idx === 0 ? "worst" : ""}" data-a="${esc(p.a)}" data-b="${esc(p.b)}">
-          ${esc(p.a)} ↔ ${esc(p.b)} (Họ tên: ${p.score.toFixed(2)})
+          So sánh ${esc(p.a)} và ${esc(p.b)}${hint}
         </button>`);
     });
   }
@@ -651,10 +675,11 @@ function renderOneColumn(side, s, session, pageIdx) {
     return;
   }
 
+  const isFlagged = s.ket_luan === "CÓ THỂ THI HỘ";
   const isDev =
-    session === s.deviant_M1 || session === s.deviant_M2 || session === s.deviant_hoten;
-  titleEl.innerHTML = `${esc(session)} <span style="font-weight:400;font-size:12px;">(${exMeta.strokes} nét)</span> ${
-    isDev ? `<span class="pill pill-danger" style="margin-left:6px">Bài bị nghi lệch</span>` : ""
+    isFlagged && (session === s.deviant_M1 || session === s.deviant_M2 || session === s.deviant_hoten);
+  titleEl.innerHTML = `${esc(session)} ${
+    isDev ? `<span class="pill pill-danger" style="margin-left:6px">Đợt nghi vấn</span>` : ""
   }`;
 
   const cid = encodeURIComponent(state.currentClassId);
@@ -719,9 +744,6 @@ function renderOneColumn(side, s, session, pageIdx) {
 
 /* ==================== GẮN SỰ KIỆN TƯƠNG TÁC ==================== */
 document.addEventListener("DOMContentLoaded", async () => {
-  await loadSystemInfo();
-  await refreshClassList();
-
   // Tabs
   document.getElementById("tabBtnIngest").addEventListener("click", () => switchTab("ingest"));
   document.getElementById("tabBtnReview").addEventListener("click", () => switchTab("review"));
@@ -776,7 +798,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         body: JSON.stringify({ folder_path: "data/data_thi" }),
       });
       btn.disabled = false;
-      btn.textContent = "⚡ Nạp nhanh lớp mẫu AIT2004_2";
+      btn.textContent = "Nạp lớp mẫu AIT2004_2";
       await refreshClassList(created.id);
     } catch (err) {
       alert(err.message);
@@ -892,15 +914,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Chạy rà soát AI
+  // Chạy đối chiếu (hệ thống tự nhận diện loại đề: tự luận, trắc nghiệm hay kết hợp)
   document.getElementById("btnRunCheck").addEventListener("click", async () => {
     if (!state.currentClassId) return;
-    const mode = document.getElementById("selCheckMode").value;
     try {
       const out = await api(`/api/classes/${state.currentClassId}/check`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode }),
+        body: JSON.stringify({ mode: "auto" }),
       });
       pollJob(out.job_id, async () => {
         await reloadCurrentClass();
@@ -1022,4 +1043,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
   });
+
+  // Tải dữ liệu ban đầu sau khi đã gắn xong toàn bộ sự kiện nút bấm
+  await loadSystemInfo();
+  try {
+    await refreshClassList();
+  } catch (err) {
+    console.error("Không tải được danh sách lớp:", err);
+  }
 });

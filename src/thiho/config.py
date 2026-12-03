@@ -86,9 +86,9 @@ class SheetConfig:
     mssv_step_max: float = 25.0
     mssv_min_rows: int = 10
     gop_r0_min: float = 275.0
-    gop: RegionSpec = RegionSpec((150, 160, 640, 325), (20, 770, 1060, 1352))
-    tuluan: RegionSpec = RegionSpec((185, 158, 640, 335), (20, 450, 1060, 1545))
-    tracnghiem: RegionSpec = RegionSpec((185, 158, 640, 335), None)
+    gop: RegionSpec = RegionSpec((150, 150, 640, 345), (20, 770, 1060, 1352))
+    tuluan: RegionSpec = RegionSpec((185, 148, 640, 360), (20, 450, 1060, 1545))
+    tracnghiem: RegionSpec = RegionSpec((185, 148, 640, 360), None)
 
     def region_for(self, sheet_type: str) -> RegionSpec:
         if sheet_type == "gop":

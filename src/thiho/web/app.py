@@ -32,7 +32,7 @@ class CommitBatchReq(BaseModel):
 
 
 class StartCheckReq(BaseModel):
-    mode: str = "full"  # full | header_only | essay_only
+    mode: str = "auto"  # auto | full | header_only | essay_only
 
 
 class SaveReviewReq(BaseModel):
@@ -256,5 +256,18 @@ def create_app(
         if not html_p.is_file():
             raise HTTPException(status_code=404, detail="Chưa có báo cáo HTML")
         return FileResponse(str(html_p), media_type="text/html", filename=f"bao_cao_{class_id}.html")
+
+    @app.get("/api/classes/{class_id}/export/exams-zip")
+    def export_exams_zip(class_id: str, session: str | None = None) -> Response:
+        try:
+            data = ws.export_exams_zip_bytes(class_id, session=session)
+            suffix = f"_{sanitize_slug(session)}" if session else ""
+            return Response(
+                content=data,
+                media_type="application/zip",
+                headers={"Content-Disposition": f'attachment; filename="bai_thi_da_tach_{class_id}{suffix}.zip"'},
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     return app

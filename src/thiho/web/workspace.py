@@ -397,7 +397,7 @@ class WorkspaceManager:
 
     # ------------------- CHẠY RÀ SOÁT AI NGẦM -------------------
 
-    def start_check_job(self, class_id: str, mode: str = "full") -> str:
+    def start_check_job(self, class_id: str, mode: str = "auto") -> str:
         cdir = self.class_path(class_id)
         refs = scan_class(cdir / "exams")
         if not refs:
@@ -415,40 +415,65 @@ class WorkspaceManager:
         job_id = self.jobs.create_job(
             kind="run_check",
             class_id=class_id,
-            title=f"Rà soát chữ viết AI ({mode})",
+            title="Đối chiếu chữ viết toàn lớp",
         )
 
         def _task():
             device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-            self.jobs.update(job_id, 8, f"Đang đọc & căn chỉnh {len(refs)} bài thi PDF...")
+            self.jobs.update(job_id, 8, f"Đang đọc, căn phẳng và phân loại {len(refs)} bài thi...")
             exam_cache = self.cache_root / "exams"
             feat_cache = FeatureCache(self.cache_root / "features")
             exams = load_exams(refs, self.cfg, exam_cache_dir=exam_cache)
 
+            # Tự động nhận diện loại đề của lớp dựa trên cấu trúc phiếu và lượng nét chữ thực tế
+            all_stypes = {st for ex in exams for st in ex.sheet_types}
             pool_indices = select_pool_indices(exams, pool_mode="all", split_mssvs=None)
+            usable_by_sv: dict[str, int] = {}
+            for ex in exams:
+                if ex.usable:
+                    usable_by_sv[ex.ref.mssv] = usable_by_sv.get(ex.ref.mssv, 0) + 1
+            num_essay_testable = sum(1 for c in usable_by_sv.values() if c >= 2)
+            has_usable_essays = len(pool_indices) >= 2 and num_essay_testable >= 1
+
+            if not has_usable_essays:
+                detected_label = "Đề thuần trắc nghiệm / không đủ chữ tự luận"
+                essay_models: list[str] = []
+            elif "tracnghiem" in all_stypes or "gop" in all_stypes:
+                detected_label = "Kết hợp Trắc nghiệm & Tự luận"
+                essay_models = [m for m in ("M1", "M2", "M0") if m in weights]
+            else:
+                detected_label = "Đề Tự luận"
+                essay_models = [m for m in ("M1", "M2", "M0") if m in weights]
+
             scorers_by_model: dict[str, PairScorer] = {}
             loaded_by_model: dict[str, list[LoadedWeights]] = {}
 
-            essay_models = [m for m in ("M1", "M2", "M0") if m in weights]
-            for idx_m, m_name in enumerate(essay_models):
-                pct = 20 + int(45 * idx_m / max(len(essay_models), 1))
-                self.jobs.update(job_id, pct, f"Đang trích đặc trưng & dựng bộ chấm {m_name}...")
-                w_list = [load_checkpoint(p, device=device, expected_model=m_name) for p in weights[m_name]]
-                loaded_by_model[m_name] = w_list
-                router = ModelRouter(model_name=m_name, weights_list=w_list)
-                feats_by_key: dict[str, ExamFeatures] = {
-                    w_key: extract_features(exams, w_obj, self.cfg, cache=feat_cache)
-                    for w_key, w_obj in router.all_weights.items()
-                }
-                scorers_by_model[m_name] = build_scorer(
-                    exams=exams,
-                    feats_by_weight_key=feats_by_key,
-                    pool_indices=pool_indices,
-                    router=router,
-                    cfg=self.cfg,
-                )
+            if essay_models:
+                for idx_m, m_name in enumerate(essay_models):
+                    pct = 20 + int(45 * idx_m / max(len(essay_models), 1))
+                    self.jobs.update(
+                        job_id,
+                        pct,
+                        f"Phát hiện {detected_label} — đang phân tích nét chữ bài làm ({idx_m + 1}/{len(essay_models)})...",
+                    )
+                    w_list = [load_checkpoint(p, device=device, expected_model=m_name) for p in weights[m_name]]
+                    loaded_by_model[m_name] = w_list
+                    router = ModelRouter(model_name=m_name, weights_list=w_list)
+                    feats_by_key: dict[str, ExamFeatures] = {
+                        w_key: extract_features(exams, w_obj, self.cfg, cache=feat_cache)
+                        for w_key, w_obj in router.all_weights.items()
+                    }
+                    scorers_by_model[m_name] = build_scorer(
+                        exams=exams,
+                        feats_by_weight_key=feats_by_key,
+                        pool_indices=pool_indices,
+                        router=router,
+                        cfg=self.cfg,
+                    )
+                self.jobs.update(job_id, 68, "Đang tính độ lệch chữ viết bài làm trong lớp...")
+            else:
+                self.jobs.update(job_id, 45, f"Phát hiện {detected_label} — chuyển sang đối chiếu Họ tên & Chữ ký...")
 
-            self.jobs.update(job_id, 68, "Đang chấm điểm bộ bài tự luận (E-SVM + LOO)...")
             students_info, statuses, results_by_model, decisions_by_model, weights_used = score_real_class(
                 exams, scorers_by_model, self.cfg
             )
@@ -456,7 +481,7 @@ class WorkspaceManager:
             header_class_res = None
             h1_loaded: list[LoadedWeights] = []
             if "H1" in weights:
-                self.jobs.update(job_id, 80, "Đang tách ô & chấm nhánh Họ tên / Chữ ký (H1)...")
+                self.jobs.update(job_id, 80, "Đang tách sạch và đối chiếu Họ tên, Ngày sinh, Chữ ký đầu trang...")
                 h1_loaded = [load_checkpoint(p, device=device, expected_model="H1") for p in weights["H1"]]
                 header_class_res = score_class_headers(
                     exams=exams,
@@ -464,6 +489,9 @@ class WorkspaceManager:
                     half_split=None,
                     cfg=self.cfg,
                 )
+
+            if not decisions_by_model and header_class_res is None:
+                raise ValueError("Không đủ dữ liệu bài làm tự luận cũng như thiếu mô hình đối chiếu Họ tên/Chữ ký")
 
             self.jobs.update(job_id, 92, "Đang tổng hợp kết luận & xuất ảnh đối chiếu...")
             verdicts = combine_verdicts(
@@ -519,9 +547,10 @@ class WorkspaceManager:
                 meta = json.loads(meta_f.read_text(encoding="utf-8"))
                 meta["last_run_at"] = _now_iso()
                 meta["last_run_mode"] = mode
+                meta["detected_exam_label"] = detected_label
                 meta_f.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
-            return {"num_students": len(verdicts), "mode": mode}
+            return {"num_students": len(verdicts), "detected_exam_label": detected_label}
 
         self.jobs.submit(job_id, _task)
         return job_id
@@ -789,50 +818,72 @@ class WorkspaceManager:
         writer = csv.writer(buf)
         writer.writerow(
             [
-                "sinh_vien",
-                "mssv",
-                "so_bai",
-                "so_bai_du_chu",
-                "ket_luan_may",
-                "muc_do",
-                "trang_thai_giang_vien",
-                "ghi_chu_giang_vien",
-                "thoi_gian_duyet",
-                "z_M1",
-                "z_M2",
-                "z_hoten",
-                "bai_lech_M1",
-                "bai_lech_M2",
-                "bai_lech_hoten",
-                "ghi_chu_he_thong",
+                "MSSV",
+                "Sinh_vien",
+                "So_dot_thi",
+                "Ket_luan_he_thong",
+                "Dot_nghi_van",
+                "Ly_do",
+                "Giang_vien_duyet",
+                "Ghi_chu_giang_vien",
             ]
         )
         label_map = {
             "pending": "Chưa duyệt",
-            "confirmed": "Xác nhận nghi vấn",
-            "cleared": "Báo nhầm / Cho qua",
+            "confirmed": "Xác nhận vi phạm",
+            "cleared": "Hợp lệ",
         }
         for s in bundle.get("students", []):
             rv = s.get("review") or {}
             dec_code = rv.get("decision", "pending")
+            is_flagged = s["ket_luan"] == "CÓ THỂ THI HỘ"
+            ket_luan_txt = (
+                ("Nghi vấn rõ" if s["muc"] == "Rõ" else "Cần xem thêm")
+                if is_flagged
+                else ("Bình thường" if s["ket_luan"] == "Không thi hộ" else s["ket_luan"])
+            )
+            dot_nghi = (s["deviant_M1"] or s["deviant_M2"] or s["deviant_hoten"] or "") if is_flagged else ""
+            reasons = []
+            if is_flagged:
+                if (s["z_M1"] is not None and s["z_M1"] < -2.0) or (s["z_M2"] is not None and s["z_M2"] < -2.0):
+                    reasons.append("Lệch nét bài làm tự luận")
+                if s["z_hoten"] is not None and s["z_hoten"] < -2.0:
+                    reasons.append("Lệch họ tên / chữ ký đầu trang")
             writer.writerow(
                 [
-                    s["student"],
                     s["mssv"],
+                    s["student"],
                     s["num_exams"],
-                    s["num_usable_exams"],
-                    s["ket_luan"],
-                    s["muc"],
+                    ket_luan_txt,
+                    dot_nghi,
+                    "; ".join(reasons),
                     label_map.get(dec_code, dec_code),
                     rv.get("note", ""),
-                    rv.get("updated_at") or "",
-                    "" if s["z_M1"] is None else f"{s['z_M1']:.2f}",
-                    "" if s["z_M2"] is None else f"{s['z_M2']:.2f}",
-                    "" if s["z_hoten"] is None else f"{s['z_hoten']:.2f}",
-                    s["deviant_M1"] or "",
-                    s["deviant_M2"] or "",
-                    s["deviant_hoten"] or "",
-                    "; ".join(s.get("notes") or []),
                 ]
             )
         return ("\ufeff" + buf.getvalue()).encode("utf-8")
+
+    def export_exams_zip_bytes(self, class_id: str, session: str | None = None) -> bytes:
+        """Đóng gói toàn bộ bài thi đã tách trong lớp (hoặc riêng 1 đợt thi) thành file .zip để tải về."""
+        import zipfile
+
+        cdir = self.class_path(class_id)
+        exams_dir = cdir / "exams"
+        if not exams_dir.is_dir():
+            raise FileNotFoundError("Lớp chưa có bài thi nào để tải về")
+
+        refs = scan_class(exams_dir)
+        if session:
+            target_slug = sanitize_slug(session)
+            refs = [r for r in refs if r.session == target_slug]
+        if not refs:
+            raise FileNotFoundError("Không tìm thấy bài thi phù hợp để đóng gói")
+
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for r in refs:
+                for f in r.files:
+                    if f.is_file():
+                        arcname = f"{r.student}/{f.name}"
+                        zf.write(f, arcname=arcname)
+        return buf.getvalue()

@@ -352,7 +352,7 @@ def test_mssv_splitter_and_web_product(tmp_path: Path) -> None:
     )
     ws.save_review(cid, "24020607", "confirmed", "Đã đối chiếu chữ ký buổi 8")
     csv_text = ws.export_reviewed_csv_bytes(cid).decode("utf-8-sig")
-    assert "Xác nhận nghi vấn" in csv_text and "Đã đối chiếu chữ ký buổi 8" in csv_text
+    assert "Xác nhận vi phạm" in csv_text and "Đã đối chiếu chữ ký buổi 8" in csv_text
 
     app = create_app(workspace_root=tmp_path / "app_data", weights_dir="weights")
     route_map = {(m, r.path): r for r in app.routes if hasattr(r, "endpoint") and hasattr(r, "methods") for m in r.methods}
