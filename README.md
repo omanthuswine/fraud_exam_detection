@@ -43,7 +43,7 @@ pip install .
 Vì dung lượng bộ trọng số (~860 MB) vượt giới hạn tệp tin trực tiếp của GitHub, các tệp trọng số được phát hành riêng ở mục **Releases** của repository này:
 
 1. Tải tệp `weights.zip` từ mục **Releases** (hoặc nhận thư mục `weights/` từ nhóm phát triển).
-2. Giải nén vào thư mục `weights/` ngay tại thư mục gốc dự án sao cho bên trong có đủ 8 cặp tệp `.pth` và `.json` (`m1_hoc_*.pth`, `m2_tru_*.pth`, `h1_hoc_*.pth`).
+2. Giải nén vào thư mục `weights/` ngay tại thư mục gốc dự án sao cho bên trong có đủ 8 cặp tệp `.pth`/`.json` (`m1_hoc_*`, `m2_tru_*`, `h1_hoc_*`) và tệp `digit_ocr.pth`.
 
 ---
 
@@ -58,7 +58,7 @@ thiho serve --host 127.0.0.1 --port 8000
 *(Hoặc trên Windows có thể chạy trực tiếp không cần kích hoạt `.venv`: `.venv\Scripts\thiho.exe serve`)*
 
 Mở trình duyệt tại **`http://127.0.0.1:8000`** và thao tác theo 3 bước:
-1. **Tạo lớp & Nạp bài thi:** Tải lên xấp PDF quét chung cả lớp cho từng đợt thi (hệ thống tự đọc ô tô tròn MSSV 8 chữ số, tự ghép tờ tự luận đi kèm, cho rà sửa nhanh các trang tô mờ và tải về bộ bài đã tách `.zip`), hoặc nhập tệp `.zip` đã tách sẵn theo sinh viên.
+1. **Tạo lớp & Nạp bài thi:** Tải lên xấp PDF quét chung cả lớp cho từng đợt thi (hệ thống tự bỏ qua trang trắng/đề thi/phiếu trống, đọc cả ô tô tròn lẫn ô chữ số MSSV viết tay, tự ghép tờ tự luận đi kèm, cho rà sửa nhanh các trang nghi ngờ và tải về bộ bài đã tách `.zip`).
 2. **Chạy đối chiếu:** Bấm nút **Chạy đối chiếu** ở góc trên bên phải — hệ thống tự nhận diện lớp đang thi Tự luận, Trắc nghiệm hay Kết hợp để chọn nhánh phân tích phù hợp và hiển thị tiến độ trực tiếp.
 3. **So sánh trực quan & Xuất biên bản:** Đặt hai bài thi cạnh nhau để phóng to đối chiếu (*Họ tên & Chữ ký*, *Bài làm tự luận*, hoặc *Nguyên trang giấy gốc*), đánh dấu xác nhận của giảng viên và xuất bảng **Excel (CSV)** hoặc **Báo cáo HTML**.
 
@@ -80,7 +80,7 @@ thiho check --class-dir data/lop_A --out-dir outputs/lop_A
 │   ├── preprocess.py          # Đọc PDF, căn phẳng 4 góc đen, nhận diện loại phiếu & xoá dòng kẻ
 │   ├── essay_engine.py        # Nhánh đối chiếu bài làm tự luận và tổng hợp kết luận theo lớp
 │   ├── header_engine.py       # Nhánh tách sạch & đối chiếu Họ tên, Ngày sinh, Chữ ký đầu trang
-│   ├── ingest.py              # Đọc lưới tô tròn MSSV, xẻ xấp PDF cả lớp & nhập tệp ZIP
+│   ├── ingest.py              # Lọc trang trống, đọc MSSV (ô tô tròn & chữ số viết tay) và xẻ xấp PDF cả lớp
 │   ├── report.py              # Xuất bảng kết quả Excel CSV và báo cáo HTML độc lập
 │   ├── cli.py                 # Giao diện dòng lệnh (`serve` và `check`)
 │   └── web/                   # Máy chủ FastAPI, quản lý lớp chạy ngầm và giao diện Web

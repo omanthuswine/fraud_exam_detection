@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ThiHo — Đối chiếu chữ viết bài thi</title>
-  <link rel="stylesheet" href="/static/styles.css?v=6" />
+  <link rel="stylesheet" href="/static/styles.css?v=9" />
 </head>
 <body>
   <div class="app-shell">
@@ -36,7 +36,7 @@
           <div class="step-card">
             <span class="step-num">1</span>
             <h4>Nạp và tách xấp PDF</h4>
-            <p>Tải xấp PDF quét chung cả lớp cho từng đợt thi (hệ thống tự đọc ô tô tròn MSSV và ghép trang nối tiếp) hoặc nhập tệp ZIP chia sẵn.</p>
+            <p>Tải xấp PDF quét chung cả lớp cho từng đợt thi (hệ thống tự đọc ô tô tròn MSSV và ghép trang nối tiếp).</p>
           </div>
           <div class="step-card">
             <span class="step-num">2</span>
@@ -80,54 +80,26 @@
 
         <!-- TAB 1: INGEST -->
         <section id="tabIngest" class="tab-pane">
-          <div class="ingest-grid">
-            <div class="card">
-              <h3>Tách xấp PDF quét chung cả lớp</h3>
-              <p class="muted-text">Tải 1 hoặc nhiều file PDF quét cả lớp của cùng một đợt thi. Hệ thống đọc lưới tô tròn MSSV (8 chữ số) và tự ghép tờ tự luận đi kèm.</p>
-              <form id="formBatchPdf" class="stack-form">
-                <div class="form-row">
-                  <label>Tên đợt thi (vd: <code>buoi2</code>, <code>giuaki</code>, <code>cuoiky</code>)</label>
-                  <input type="text" id="inpSessionName" class="input-ctrl" placeholder="giuaki" required />
-                </div>
-                <div class="form-row">
-                  <label>Chọn tệp PDF</label>
-                  <input type="file" id="inpBatchFiles" class="input-ctrl" accept=".pdf" multiple required />
-                </div>
-                <div>
-                  <button type="submit" class="btn btn-primary">Đọc và nhận diện MSSV</button>
-                </div>
-              </form>
-
-              <div id="batchHistoryWrap" class="batch-history hidden">
-                <div class="sub-label">Các lô PDF đã tải lên</div>
-                <div id="batchHistoryList"></div>
+          <div class="card">
+            <h3>Tách xấp PDF quét chung cả lớp</h3>
+            <p class="muted-text">Tải 1 hoặc nhiều file PDF quét cả lớp của cùng một đợt thi. Hệ thống đọc lưới tô tròn MSSV (8 chữ số) và tự ghép tờ tự luận đi kèm.</p>
+            <form id="formBatchPdf" class="stack-form">
+              <div class="form-row">
+                <label>Tên đợt thi (vd: <code>buoi2</code>, <code>giuaki</code>, <code>cuoiky</code>)</label>
+                <input type="text" id="inpSessionName" class="input-ctrl" placeholder="giuaki" required />
               </div>
-            </div>
+              <div class="form-row">
+                <label>Chọn tệp PDF</label>
+                <input type="file" id="inpBatchFiles" class="input-ctrl" accept=".pdf" multiple required />
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary">Đọc và nhận diện MSSV</button>
+              </div>
+            </form>
 
-            <div class="card">
-              <h3>Nhập bộ bài đã chia sẵn theo từng sinh viên (.ZIP / Thư mục)</h3>
-              <p class="muted-text">Dùng khi bạn đã tách sẵn từng bài PDF riêng cho từng sinh viên trên máy tính (nén cả thư mục thành 1 file <code>.zip</code> để tải lên 1 lần, không cần qua bước đọc ô tô MSSV).</p>
-              <form id="formImportZip" class="stack-form">
-                <div class="form-row">
-                  <label>Chọn tệp nén .zip (chứa các thư mục MSSV hoặc các file mang tên MSSV)</label>
-                  <input type="file" id="inpZipFile" class="input-ctrl" accept=".zip" required />
-                </div>
-                <div>
-                  <button type="submit" class="btn btn-outline">Tải tệp .zip vào lớp</button>
-                </div>
-              </form>
-
-              <hr class="divider" />
-
-              <form id="formImportFolder" class="stack-form">
-                <div class="form-row">
-                  <label>Đường dẫn thư mục trên máy</label>
-                  <div class="inline-group">
-                    <input type="text" id="inpFolderPath" class="input-ctrl" placeholder="data/data_thi" value="data/data_thi" />
-                    <button type="submit" class="btn btn-outline">Nhập thư mục</button>
-                  </div>
-                </div>
-              </form>
+            <div id="batchHistoryWrap" class="batch-history hidden">
+              <div class="sub-label">Các lô PDF đã tải lên</div>
+              <div id="batchHistoryList"></div>
             </div>
           </div>
 
@@ -319,6 +291,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=6"></script>
+  <script src="/static/app.js?v=9"></script>
 </body>
 </html>

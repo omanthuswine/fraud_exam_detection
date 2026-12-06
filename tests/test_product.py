@@ -41,6 +41,7 @@ from thiho.ingest import (
     analyze_batch_pdfs,
     commit_batch_pages,
     import_archive_to_class,
+    is_blank_page,
     read_mssv_from_aligned,
 )
 from thiho.preprocess import (
@@ -256,18 +257,29 @@ def _make_synthetic_aligned_sheet(mssv: str | None) -> np.ndarray:
     return cv2.resize(small, (cfg.page.aligned_width, cfg.page.aligned_height), interpolation=cv2.INTER_LINEAR)
 
 
-def _make_full_raw_page_with_corners(mssv: str | None, add_mcq_circles: bool = False) -> np.ndarray:
+def _make_full_raw_page_with_corners(
+    mssv: str | None,
+    add_mcq_circles: bool = False,
+    add_handwriting: bool = True,
+) -> np.ndarray:
     cfg = load_config()
     page = _make_synthetic_aligned_sheet(mssv)
     pad, fw, fh = int(round(cfg.page.pad)), int(round(cfg.page.fw)), int(round(cfg.page.fh))
     for cx, cy in ((pad, pad), (pad + fw, pad), (pad, pad + fh), (pad + fw, pad + fh)):
         cv2.rectangle(page, (cx - 15, cy - 11), (cx + 15, cy + 11), 10, -1)
+    sx = cfg.page.aligned_width / float(cfg.sheet.detect_width)
+    sy = cfg.page.aligned_height / float(cfg.sheet.detect_height)
     if add_mcq_circles:
-        sx = cfg.page.aligned_width / float(cfg.sheet.detect_width)
-        sy = cfg.page.aligned_height / float(cfg.sheet.detect_height)
         for row in range(22):
             for col in range(16):
-                cv2.circle(page, (int((100 + col * 50) * sx), int((620 + row * 36) * sy)), int(8 * sx), 40, 2)
+                cx, cy = int((100 + col * 50) * sx), int((620 + row * 36) * sy)
+                thick = -1 if (add_handwriting and col == 1 and row < 8) else 2
+                cv2.circle(page, (cx, cy), int(8 * sx), 35, thick)
+    elif add_handwriting:
+        for i in range(24):
+            bx = int((260 + (i % 8) * 90) * sx)
+            by = int((760 + (i // 8) * 140) * sy)
+            cv2.ellipse(page, (bx, by), (int(14 * sx), int(9 * sy)), 15, 0, 270, 35, 3)
     return page
 
 
@@ -358,3 +370,36 @@ def test_mssv_splitter_and_web_product(tmp_path: Path) -> None:
     route_map = {(m, r.path): r for r in app.routes if hasattr(r, "endpoint") and hasattr(r, "methods") for m in r.methods}
     assert route_map[("GET", "/")].endpoint().status_code == 200
     assert any(c["id"] == cid for c in route_map[("GET", "/api/classes")].endpoint()["classes"])
+
+
+def test_blank_nonexam_unused_and_tilted_ocr(tmp_path: Path) -> None:
+    cfg = load_config()
+    blank = np.full((2200, 1700), 252, dtype=np.uint8)
+    blank[2100:, :] = 120  # vệt viền máy quét ở sát mép dưới
+    assert is_blank_page(blank) is True
+
+    # Lưới tô MSSV nghiêng 2.5 độ vẫn phải đọc chính xác 8 chữ số
+    sheet = _make_synthetic_aligned_sheet("23020896")
+    h, w = sheet.shape[:2]
+    rot_m = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), 2.5, 1.0)
+    tilted = cv2.warpAffine(sheet, rot_m, (w, h), borderValue=250)
+    assert read_mssv_from_aligned(tilted, cfg.sheet).mssv == "23020896"
+
+    # Trang đề thi (text giả lập ở giữa trang, không có góc đen và không có khung MSSV)
+    non_exam = np.full((2200, 1700), 250, dtype=np.uint8)
+    for y in range(240, 1800, 110):
+        cv2.putText(non_exam, f"Cau hoi trac nghiem so {y}", (180, y), cv2.FONT_HERSHEY_SIMPLEX, 1.4, 30, 3)
+
+    p_valid = _make_full_raw_page_with_corners("24020607", add_mcq_circles=False, add_handwriting=True)
+    p_unused = _make_full_raw_page_with_corners(None, add_mcq_circles=False, add_handwriting=False)
+    p_after_break = _make_full_raw_page_with_corners(None, add_mcq_circles=False, add_handwriting=True)
+    pdf_p = tmp_path / "mixed_batch.pdf"
+    _save_pages_as_pdf([p_valid, blank, p_unused, non_exam, p_after_break], pdf_p)
+
+    items = analyze_batch_pdfs([pdf_p], cfg)
+    assert items[0].assigned_mssv == "24020607" and not items[0].skip
+    assert items[1].sheet_type == "trang_trang" and items[1].skip is True and items[1].needs_review is False
+    assert items[2].sheet_type == "phieu_trong" and items[2].skip is True and items[2].needs_review is False
+    assert items[3].sheet_type == "khong_phai_phieu_thi" and items[3].skip is True and items[3].needs_review is False
+    # Sau trang không phải phiếu thi, không tự ghép nối tiếp từ trang trước đó
+    assert items[4].inherited_from_prev is False and items[4].assigned_mssv == "" and items[4].needs_review is True

@@ -64,7 +64,7 @@ def create_app(
     @app.get("/", response_class=HTMLResponse)
     def index_page() -> HTMLResponse:
         idx = static_dir / "index.html"
-        return HTMLResponse(idx.read_text(encoding="utf-8"))
+        return HTMLResponse(idx.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
 
     @app.get("/api/system")
     def system_info() -> dict[str, Any]:

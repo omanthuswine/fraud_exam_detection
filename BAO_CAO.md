@@ -93,7 +93,7 @@ Do tính bảo mật học đường, thế giới không có bộ dữ liệu c
 - **`Tỉ lệ phát hiện @ Báo nhầm` (`Recall @ FPR`):** Cho biết *"Nếu giảng viên chấp nhận hệ thống báo nhầm tối đa K bạn trong lớp, thì máy tóm được bao nhiêu phần trăm các ca thi hộ?"*. Đây là chỉ số thực tế nhất cho công tác khảo thí.
 - **Chống rò rỉ dữ liệu tuyệt đối:** Sinh viên nào đang bị chấm thì hệ thống bắt buộc dùng phiên bản mô hình **chưa từng nhìn thấy chữ viết của sinh viên đó** lúc học, đồng thời loại bỏ hoàn toàn các bài trong bộ đang chấm khỏi tập nền đối chứng `cohort`.
 
-### 5.2 Kết quả kiểm chứng thực chất (đã loại bỏ hoàn toàn rò rỉ)
+### 5.2 Kết quả kiểm chứng thực chất 
 
 | Hạng mục kiểm chứng | Kịch bản đánh giá | Kết quả đạt được | Ý nghĩa thực tế |
 |---|---|---|---|

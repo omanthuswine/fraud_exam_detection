@@ -310,14 +310,23 @@ class WorkspaceManager:
                 pct = int(round(5 + 90 * done / max(total, 1)))
                 self.jobs.update(job_id, pct, msg)
 
-            items = analyze_batch_pdfs(saved_pdfs, self.cfg, progress_cb=_prog)
+            exams_dir = cdir / "exams"
+            known_mssvs = {r.mssv for r in scan_class(exams_dir)} if exams_dir.is_dir() else set()
+            items = analyze_batch_pdfs(
+                saved_pdfs,
+                self.cfg,
+                progress_cb=_prog,
+                known_mssvs=known_mssvs,
+                weights_dir=self.weights_dir,
+            )
             payload = {
                 "batch_id": batch_id,
                 "session_name": sanitize_slug(session_name),
                 "created_at": _now_iso(),
                 "status": "pending_review",
                 "total_pages": len(items),
-                "needs_review_count": sum(1 for it in items if it.needs_review),
+                "needs_review_count": sum(1 for it in items if it.needs_review and not it.skip),
+                "skipped_count": sum(1 for it in items if it.skip),
                 "pages": [it.to_dict() for it in items],
             }
             batch_json.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")

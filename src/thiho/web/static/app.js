@@ -59,6 +59,10 @@ function sheetTypeLabel(code) {
   if (code === "gop") return "Phiếu gộp";
   if (code === "tracnghiem") return "Phiếu trắc nghiệm";
   if (code === "tuluan") return "Giấy tự luận";
+  if (code === "trang_trang") return "Trang trắng";
+  if (code === "phieu_trong") return "Phiếu trống chưa viết";
+  if (code === "khong_phai_phieu_thi") return "Không phải phiếu thi";
+  if (code === "mat_goc") return "Phiếu thi (mất góc đen)";
   return "Chưa rõ mẫu giấy";
 }
 
@@ -255,7 +259,7 @@ async function openBatchReview(batchId) {
     `Rà soát nhận diện MSSV — Đợt thi '${batch.session_name}' (${batch.total_pages} trang)`;
 
   const chk = document.getElementById("chkOnlyNeedsReview");
-  const needCnt = batch.pages.filter((p) => p.needs_review).length;
+  const needCnt = batch.pages.filter((p) => !p.skip && (p.needs_review || !/^\d{8}$/.test(p.assigned_mssv || ""))).length;
   chk.checked = needCnt > 0 && needCnt < batch.pages.length;
 
   renderBatchPages();
@@ -266,29 +270,34 @@ function renderBatchPages() {
   const batch = state.activeBatch;
   if (!batch) return;
   const onlyRev = document.getElementById("chkOnlyNeedsReview").checked;
-  const needCnt = batch.pages.filter((p) => p.needs_review && !p.skip).length;
-  const okCnt = batch.pages.length - needCnt;
+  const isRevPage = (p) => !p.skip && (p.needs_review || !/^\d{8}$/.test(p.assigned_mssv || ""));
+  const needCnt = batch.pages.filter(isRevPage).length;
+  const skipCnt = batch.pages.filter((p) => p.skip).length;
+  const okCnt = batch.pages.length - needCnt - skipCnt;
 
   document.getElementById("batchReviewSummary").innerHTML =
-    `Tự nhận diện rõ: <strong style="color:#16a34a">${okCnt} trang</strong> · Cần mắt người lướt kiểm tra: <strong style="color:#d97706">${needCnt} trang</strong>. (Bấm vào ảnh cắt để phóng to chữ viết tay).`;
+    `Tự nhận diện rõ: <strong style="color:#16a34a">${okCnt} trang</strong> · Tự động bỏ qua (trống/đề thi): <strong style="color:#64748b">${skipCnt} trang</strong> · Cần kiểm tra lại: <strong style="color:#d97706">${needCnt} trang</strong>. (Bấm vào ảnh cắt để phóng to chữ viết tay).`;
 
   const container = document.getElementById("batchPagesList");
-  const visible = batch.pages.filter((p) => !onlyRev || p.needs_review || !/^\d{8}$/.test(p.assigned_mssv || ""));
+  const visible = batch.pages.filter((p) => !onlyRev || isRevPage(p));
 
   if (visible.length === 0) {
-    container.innerHTML = `<div style="padding:18px;text-align:center;color:#16a34a;font-weight:600;">Tất cả các trang đều đạt độ tin cậy cao! Bấm "Xác nhận & Cắt lưu vào lớp" để hoàn tất.</div>`;
+    container.innerHTML = `<div style="padding:18px;text-align:center;color:#16a34a;font-weight:600;">Tất cả các trang hợp lệ đều đạt độ tin cậy cao! Bấm "Xác nhận và lưu vào lớp" để hoàn tất.</div>`;
     return;
   }
 
   container.innerHTML = visible
     .map((p) => {
       const valid8 = /^\d{8}$/.test(p.assigned_mssv || "");
-      const warnCls = p.needs_review || !valid8 ? "needs-review" : "";
+      const warnCls = !p.skip && (p.needs_review || !valid8) ? "needs-review" : "";
       const imgSrc = p.preview_b64 ? `data:image/jpeg;base64,${p.preview_b64}` : "";
-      const issuesHtml =
-        p.issues && p.issues.length > 0
-          ? `<div style="color:#b45309;font-size:12px;margin-top:4px;">Cần kiểm tra: ${esc(p.issues.join("; "))}</div>`
-          : `<div style="color:#15803d;font-size:12px;margin-top:4px;">Độ tin cậy ${Math.round(p.confidence * 100)}%</div>`;
+      let issuesHtml = `<div style="color:#15803d;font-size:12px;margin-top:4px;">Độ tin cậy ${Math.round(p.confidence * 100)}%</div>`;
+      if (p.skip) {
+        const skipReason = (p.issues && p.issues.length > 0) ? p.issues.join("; ") : "Trang trống / không phải phiếu thi";
+        issuesHtml = `<div style="color:#64748b;font-size:12px;margin-top:4px;">Tự động bỏ qua: ${esc(skipReason)}</div>`;
+      } else if (p.issues && p.issues.length > 0) {
+        issuesHtml = `<div style="color:#b45309;font-size:12px;margin-top:4px;">Cần kiểm tra: ${esc(p.issues.join("; "))}</div>`;
+      }
 
       return `
         <div class="batch-page-row ${warnCls}" data-iid="${esc(p.item_id)}">
@@ -867,46 +876,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         `Đã cắt và lưu thành công ${res.pages_written} trang vào ${res.students_written} hồ sơ sinh viên (đợt '${res.session}')!`
       );
       document.getElementById("batchReviewCard").classList.add("hidden");
-      await reloadCurrentClass();
-      await refreshClassList(state.currentClassId);
-    } catch (err) {
-      alert(err.message);
-    }
-  });
-
-  // Import ZIP
-  document.getElementById("formImportZip").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = document.getElementById("inpZipFile").files[0];
-    if (!f) return;
-    const fd = new FormData();
-    fd.append("file", f);
-    try {
-      const res = await api(`/api/classes/${state.currentClassId}/import-zip`, {
-        method: "POST",
-        body: fd,
-      });
-      alert(`Đã nhập thành công ${res.files_imported} tệp của ${res.students_imported} sinh viên!`);
-      e.target.reset();
-      await reloadCurrentClass();
-      await refreshClassList(state.currentClassId);
-    } catch (err) {
-      alert(err.message);
-    }
-  });
-
-  // Import Folder
-  document.getElementById("formImportFolder").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fp = document.getElementById("inpFolderPath").value.trim();
-    if (!fp) return;
-    try {
-      const res = await api(`/api/classes/${state.currentClassId}/import-folder`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ folder_path: fp }),
-      });
-      alert(`Đã nhập thành công ${res.files_imported} tệp của ${res.students_imported} sinh viên!`);
       await reloadCurrentClass();
       await refreshClassList(state.currentClassId);
     } catch (err) {
