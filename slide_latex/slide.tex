@@ -1,0 +1,319 @@
+% =====================================================================
+%  Slide thuyết trình -- Phát hiện Thi hộ qua Chữ viết tay
+%  Nội dung giữ nguyên theo SLIDE_THUYET_TRINH.html (6 slide, khớp KICH_BAN_THUYET_TRINH.md);
+%  chỉ làm lại phần trình bày.  Biên dịch: pdfLaTeX (2 lượt) hoặc XeLaTeX.
+% =====================================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+% Trang 16:9 lớn hơn (20 x 11,25 cm) để chứa đủ nội dung gốc
+\geometry{paperwidth=20cm, paperheight=11.25cm}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage{tgheros}
+\else
+  \usepackage{fontspec}
+  \setsansfont{TeX Gyre Heros}
+\fi
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,raster}
+
+% ---------------------------------------------------------------------
+%  Bảng màu
+% ---------------------------------------------------------------------
+\definecolor{navy}{HTML}{1B2A4A}
+\definecolor{acc}{HTML}{1E40AF}    % xanh chủ đạo (theo bản HTML)
+\definecolor{acc2}{HTML}{0E8A8A}   % xanh ngọc
+\definecolor{hdr}{HTML}{D9732B}    % cam: nhánh Đầu trang
+\definecolor{alrt}{HTML}{C0392B}
+\definecolor{ink}{HTML}{1F2937}
+\definecolor{body}{HTML}{374151}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{tint}{HTML}{F4F7FC}
+\colorlet{gr}{black!70}
+
+% ---------------------------------------------------------------------
+%  Theme
+% ---------------------------------------------------------------------
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.9cm, text margin right=0.9cm}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=acc}
+\setbeamerfont{itemize/enumerate body}{size=\small}
+\setbeamerfont{itemize/enumerate subbody}{size=\small}
+\setbeamertemplate{itemize items}[square]
+\setbeamercolor{itemize item}{fg=acc}
+\setbeamercolor{itemize subitem}{fg=muted}
+
+\setbeamertemplate{frametitle}{%
+  \vspace*{0.4cm}%
+  \begin{tikzpicture}[baseline=(T.base)]
+    \node[fill=acc, text=white, font=\bfseries\large, rounded corners=3pt,
+          minimum width=0.8cm, minimum height=0.8cm, inner sep=0pt] (N) {\insertframenumber};
+    \node[anchor=west, font=\bfseries\Large, text=navy, inner sep=0pt]
+          (T) at ([xshift=0.3cm]N.east) {\strut\insertframetitle};
+  \end{tikzpicture}%
+  \par\vspace{-0.05cm}%
+}
+
+\setbeamertemplate{footline}{%
+  \leavevmode
+  \hbox to \paperwidth{%
+    \hspace*{0.9cm}{\scriptsize\color{muted}Phát hiện Thi hộ qua Chữ viết tay}%
+    \hfill{\scriptsize\color{muted}\insertframenumber\,/\,\inserttotalframenumber}\hspace*{0.9cm}}%
+  \par\vspace{5pt}%
+  \begin{tikzpicture}
+    \fill[black!8] (0,0) rectangle (\paperwidth,2pt);
+    \pgfmathsetmacro{\prog}{\insertframenumber/\inserttotalframenumber}
+    \fill[acc] (0,0) rectangle ({\prog*\paperwidth},2pt);
+  \end{tikzpicture}%
+}
+
+% ---------------------------------------------------------------------
+%  Thành phần dùng lại
+% ---------------------------------------------------------------------
+% Dòng phụ đề dưới tiêu đề
+\newcommand{\lead}[1]{{\small\color{muted}#1}\par\vspace{0.3cm}}
+
+% Cột / ô nội dung: \begin{card}[màu]{nhãn nhỏ}{Tiêu đề}
+\newtcolorbox{card}[3][acc]{enhanced, colback=white, colframe=#1!20, boxrule=0.5pt,
+  arc=3pt, borderline west={3pt}{0pt}{#1}, left=9pt, right=8pt, top=6pt, bottom=6pt,
+  fontupper=\small\color{body}, halign=flush left, before skip=0pt, after skip=6pt,
+  before upper={{\normalsize\bfseries\color{navy}%
+     \ifx\relax#2\relax\else{\color{#1}#2}\hspace{6pt}\fi#3}\par\vspace{5pt}}}
+
+% Thẻ chỉ số: \metric[màu]{giá trị}{nhãn}{mô tả}{cỡ chữ giá trị}
+\newcommand{\metric}[5][acc]{%
+  \begin{tcolorbox}[enhanced, colback=#1!7, colframe=#1!7, boxrule=0pt, arc=4pt,
+      left=8pt, right=6pt, top=6pt, bottom=5pt, height=3.0cm, valign=top, halign=flush left]
+    {\fontsize{#5}{#5}\selectfont\bfseries\color{#1}#2}\par\vspace{5pt}
+    {\scriptsize\bfseries\color{navy}#3}\par\vspace{2pt}
+    {\scriptsize\color{muted}#4}
+  \end{tcolorbox}}
+
+% Công thức đặt trong khung nhạt
+\newcommand{\eqbox}[1]{%
+  \begin{tcolorbox}[enhanced, colback=tint, colframe=tint, boxrule=0pt, arc=2pt,
+      left=4pt, right=4pt, top=2pt, bottom=2pt, before skip=1pt, after skip=5pt, halign=center]
+    #1
+  \end{tcolorbox}}
+
+\tikzset{
+  arr/.style={-{Stealth[length=6pt]}, thick, color=body},
+  % bước trong chuỗi xử lý: step=<màu viền>
+  step/.style={draw=#1, fill=white, rounded corners=4pt, align=center,
+               minimum height=1.35cm, font=\scriptsize, inner sep=4pt, line width=0.6pt},
+  step/.default=black!25,
+  hstep/.style={step=acc, fill=tint, line width=1pt},
+  lstep/.style={step=gr, fill=black!3},
+}
+
+% Khối kiến trúc có tiêu đề + đường kẻ: \archbox{tên}{toạ độ}{rộng}{màu viền}{màu nền}{tiêu đề}{dòng 1}{dòng 2}
+\newcommand{\archbox}[8]{%
+  \node[draw=#4, fill=#5, rounded corners=5pt, line width=1pt,
+        minimum width=#3, minimum height=2.2cm] (#1) at #2 {};
+  \node[anchor=north, font=\small\bfseries, text=#4!85!black] at ([yshift=-6pt]#1.north) {#6};
+  \draw[#4!25, line width=0.7pt] ([yshift=-0.75cm]#1.north west) -- ([yshift=-0.75cm]#1.north east);
+  \node[anchor=north, font=\scriptsize, align=center, text=ink] at ([yshift=-0.98cm]#1.north) {#7\\[4pt]{\color{muted}#8}};
+}
+
+% Lưới ô cao bằng nhau theo hàng
+\newenvironment{cardgrid}{\begin{tcbraster}[raster columns=2, raster equal height=rows,
+  raster column skip=10pt, raster row skip=7pt, raster before skip=0pt, raster after skip=0pt]}{\end{tcbraster}}
+
+% =====================================================================
+\begin{document}
+% =====================================================================
+
+% ---------------------------------------------------------------------
+%  1. Kiến trúc tổng thể
+% ---------------------------------------------------------------------
+\begin{frame}{Kiến trúc tổng thể hệ thống}
+\lead{Đầu vào: tệp PDF bài thi quét thô qua nhiều đợt kiểm tra $\rightarrow$ Đầu ra: xếp hạng mức độ bất thường nét viết nội lớp.}
+
+\vfill
+\centering
+\begin{tikzpicture}
+  \archbox{s1}{(0,0)}{3.6cm}{gr}{white}{1. Phân tách PDF}{Tách bài \& định danh MSSV}{OMR $8{\times}10$ $\cdot$ CNN chữ số}
+  \archbox{s2}{(4.55,0)}{3.6cm}{gr}{white}{2. Tiền xử lý phiếu}{Homography \& phân loại}{Xoá dòng kẻ $\cdot$ tách vùng}
+  \archbox{s3a}{(9.65,1.6)}{4.7cm}{acc}{tint}{3A. Nhánh Tự luận}{\textbf{ConvNeXt-tiny + CosFace}}{VLAD $\cdot$ Exemplar-SVM $\cdot$ Leave-One-Out}
+  \archbox{s3b}{(9.65,-1.6)}{4.7cm}{hdr}{hdr!6}{3B. Nhánh Đầu trang}{\textbf{Họ tên $\cdot$ Ngày sinh $\cdot$ Chữ ký}}{Dải $96{\times}256$ $\cdot$ Đối sánh đàn hồi $\cdot$ s-norm}
+  \archbox{s4}{(14.6,0)}{3.6cm}{alrt}{alrt!5}{4. Chấm bất thường}{\textbf{\color{acc}Median / MAD ($z<-2{,}0$)}}{Hợp nhất 2 nhánh $\cdot$ Xếp hạng}
+
+  \draw[arr] (s1.east) -- node[above, font=\tiny, text=muted]{Bài / MSSV} (s2.west);
+  \draw[arr, acc] ([yshift=0.35cm]s2.east) -- ++(0.45,0) |- (s3a.west)
+      node[pos=0.42, left, font=\scriptsize\bfseries, text=acc]{Đủ nét viết};
+  \draw[arr, hdr] ([yshift=-0.35cm]s2.east) -- ++(0.45,0) |- (s3b.west)
+      node[pos=0.42, left, font=\scriptsize\bfseries, text=hdr]{Mọi loại đề};
+  \draw[arr, acc] (s3a.east) -- ++(0.35,0) |- ([yshift=0.35cm]s4.west);
+  \draw[arr, hdr] (s3b.east) -- ++(0.35,0) |- ([yshift=-0.35cm]s4.west);
+\end{tikzpicture}
+\vfill
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  2. Xử lý đầu vào & tiền xử lý phiếu
+% ---------------------------------------------------------------------
+\begin{frame}{Xử lý đầu vào \& Tiền xử lý phiếu}
+\begin{cardgrid}
+\begin{card}{GIAI ĐOẠN 1}{Phân tách bài \& Định danh MSSV}
+\begin{itemize}\setlength\itemsep{4pt}
+  \item \textbf{Lọc trang \& ghép bài tự động:} Loại bỏ trang trắng, đề thi và phiếu chưa làm bài dựa trên mật độ nét vùng lõi cùng dấu hiệu khung phiếu; tự động ghép trang viết mặt sau vào đúng bài trước đó.
+  \item \textbf{OMR lưới $8{\times}10$ chịu xoay nghiêng:} Khớp khung xoay tối thiểu, dò vạch kẻ lưới theo hàng/cột để khoá đúng từng ô và chấm mật độ mực phần lõi có trừ nền theo hàng.
+  \item \textbf{CNN nhận diện chữ số viết tay (MNIST):} Khi ô tô bị bỏ trống hoặc nhập nhằng, dùng một mạng CNN cơ bản huấn luyện bằng bộ \textbf{MNIST} để đọc dãy chữ số viết tay phía trên.
+\end{itemize}
+\vspace{4pt}
+\begin{tcolorbox}[enhanced, colback=tint, colframe=tint, boxrule=0pt, arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt, fontupper=\footnotesize, before skip=0pt, after skip=0pt]
+\textbf{\color{acc}Kết quả thực tế:} OMR nhận diện chính xác \textbf{224 / 225} phiếu; trên xấp quét \textbf{140} trang chỉ cần xác nhận tay khoảng \textbf{6} trang.
+\end{tcolorbox}
+\end{card}
+\begin{card}{GIAI ĐOẠN 2}{Chuẩn hoá hình học \& Tách nét viết}
+\begin{itemize}\setlength\itemsep{4pt}
+  \item \textbf{Căn phẳng phối cảnh:} Dò 4 mốc góc để ước lượng biến đổi \textbf{Homography}, chuẩn hoá mọi trang quét nghiêng hoặc lệch góc về cùng hệ toạ độ.
+  \item \textbf{Phân loại bố cục phiếu:} Đếm mật độ các ô tròn đáp án để tự nhận diện mẫu phiếu Trắc nghiệm, Tự luận hoặc phiếu Gộp.
+  \item \textbf{Tách chữ \& xoá dòng kẻ theo từng vùng:}
+  \begin{itemize}\setlength\itemsep{2pt}
+    \item \emph{Vùng Tự luận:} Quét xoá thẳng dòng kẻ ngang; chỉ đưa vào nhánh Tự luận khi bài đủ nhiều chữ ($\ge 80$ nét viết).
+    \item \emph{Vùng Đầu trang:} Cắt Họ tên, Ngày sinh, Chữ ký; xoá dòng kẻ nhưng giữ lại chỗ nét chữ cắt ngang để chữ ngắn không bị đứt đoạn.
+  \end{itemize}
+\end{itemize}
+\end{card}
+\end{cardgrid}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  3. Nhánh 1: Tự luận
+% ---------------------------------------------------------------------
+\begin{frame}{Nhánh 1: Đối chiếu bài làm tự luận (Độc lập nội dung)}
+\lead{Nội dung bài giải thay đổi qua từng buổi kiểm tra nên không so mặt chữ --- thuật toán trích xuất thói quen nét viết cục bộ và tổng hợp thành biểu diễn toàn bài.}
+
+\centering
+\begin{tikzpicture}
+  \node[step, text width=2.85cm] (a) {\textbf{1. Cắt ô cục bộ}\\[1pt] Ô vuông $224{\times}224$\\{\color{muted}Lọc ô đủ mật độ nét}};
+  \node[hstep, text width=3.45cm, right=0.32cm of a] (b) {\textbf{\color{acc}2. ConvNeXt-tiny + CosFace}\\[1pt] Mỗi ô $\rightarrow$ Vector 512 chiều\\{\color{muted}Gom nét cùng người viết}};
+  \node[step, text width=3.05cm, right=0.32cm of b] (c) {\textbf{3. Gom cụm VLAD ($K{=}32$)}\\[1pt] Vector 16.384 chiều / bài\\{\color{muted}Bất biến độ dài bài viết}};
+  \node[step, text width=2.85cm, right=0.32cm of c] (d) {\textbf{4. Exemplar-SVM}\\[1pt] Đối chứng nền cả lớp\\{\color{muted}Khử lệch scan theo đợt}};
+  \node[lstep, text width=2.75cm, right=0.32cm of d] (e) {\textbf{5. Leave-One-Out}\\[1pt] SV có $\ge 3$ đợt thi\\{\color{acc}\textbf{Định vị đúng tờ lệch}}};
+  \foreach \u/\v in {a/b,b/c,c/d,d/e} \draw[arr] (\u) -- (\v);
+\end{tikzpicture}
+
+\vspace{0.25cm}
+\raggedright
+\begin{cardgrid}
+\begin{card}{01}{Đặc trưng vi cấu trúc nét (CosFace)}
+\footnotesize Chia vùng viết thành các ô $224{\times}224$ để \textbf{ConvNeXt-tiny} học độ nghiêng, độ cong và nhịp nối nét thay vì mặt chữ; hàm mất mát \textbf{CosFace} áp biên góc cosine tách biệt không gian đặc trưng giữa các người viết.
+\end{card}
+\begin{card}{02}{Tổng hợp bất biến độ dài (VLAD)}
+\eqbox{$\mathbf v_k=\sum_{\mathbf x_i\in C_k}(\mathbf x_i-\boldsymbol\mu_k)$, \quad chuẩn hoá Power + $L_2$}
+\footnotesize Đối chiếu toàn bộ các ô chữ trong bài lên 32 mốc nét tham chiếu cố định rồi ghép lại thành 1 vector đại diện duy nhất (16.384 chiều), giúp bài ngắn hay nhiều trang đều so sánh được với nhau.
+\end{card}
+\begin{card}{03}{Khử nhiễu theo đợt quét (Exemplar-SVM)}
+\footnotesize Đặt riêng từng bài lên nền cả lớp để học ranh giới tách nét viết đặc trưng của bài đó --- tự gạt bỏ nhiễu chung toàn buổi (độ đậm scan, chất giấy) rồi chấm đối xứng 2 chiều.
+\end{card}
+\begin{card}{04}{Định vị buổi thi bất thường (Leave-One-Out)}
+\footnotesize Với sinh viên có $\ge 3$ bài thi, loại thử lần lượt từng bài để đo độ đồng nhất của tập còn lại --- bài nào khi bỏ ra làm độ đồng nhất tăng mạnh nhất chính là tờ nghi vấn.
+\end{card}
+\end{cardgrid}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  4. Nhánh 2: Đầu trang
+% ---------------------------------------------------------------------
+\begin{frame}{Nhánh 2: Đối chiếu thông tin đầu trang}
+\lead{Xử lý được cả đề 100\% trắc nghiệm hoặc bài bỏ trắng tự luận --- tận dụng 3 trường cố định (Họ tên, Ngày sinh, Chữ ký) lặp lại nội dung qua mọi buổi thi.}
+
+\centering
+\begin{tikzpicture}
+  \node[step, text width=3.05cm] (a) {\textbf{1. Tách trường cố định}\\[1pt] Họ tên $\cdot$ Ngày sinh $\cdot$ Chữ ký\\{\color{muted}So cặp cùng loại trường}};
+  \node[step, text width=3.05cm, right=0.32cm of a] (b) {\textbf{2. Chuẩn hoá dải $96{\times}256$}\\[1pt] Giữ đúng tỉ lệ chữ viết\\{\color{muted}Không kéo méo nét ngắn/dài}};
+  \node[hstep, text width=3.05cm, right=0.32cm of b] (c) {\textbf{\color{acc}3. Lưới đặc trưng $6{\times}16$}\\[1pt] Đặc trưng cục bộ theo vị trí\\{\color{muted}Chỉ xét ô chứa mực viết}};
+  \node[step, text width=3.05cm, right=0.32cm of c] (d) {\textbf{4. Đối sánh đàn hồi ($\pm1$)}\\[1pt] Khớp cực đại vùng $3{\times}3$\\{\color{muted}Chịu dịch vị trí \& giãn chữ}};
+  \node[lstep, text width=2.75cm, right=0.32cm of d] (e) {\textbf{5. Chuẩn hoá s-norm}\\[1pt] Đối xứng theo lớp\\{\color{acc}\textbf{Cân bằng độ dài tên}}};
+  \foreach \u/\v in {a/b,b/c,c/d,d/e} \draw[arr] (\u) -- (\v);
+\end{tikzpicture}
+
+\vspace{0.25cm}
+\raggedright
+\begin{cardgrid}
+\begin{card}[hdr]{01}{Chuẩn hoá dải $96{\times}256$ giữ tỉ lệ}
+\footnotesize Cắt riêng từng ô Họ tên, Ngày sinh, Chữ ký (chỉ so cặp cùng loại trường) rồi đặt vào khung ngang $96{\times}256$ giữ nguyên tỉ lệ gốc để không kéo méo nét chữ.
+\end{card}
+\begin{card}[hdr]{02}{Lưới đặc trưng theo vị trí $6{\times}16$}
+\footnotesize Đưa dải $96{\times}256$ qua mạng \textbf{ConvNeXt-tiny} và giữ nguyên lưới $6{\times}16$ ô vector theo vị trí (chỉ xét các ô có mực), bảo toàn trật tự trái--phải của tên và chữ ký.
+\end{card}
+\begin{card}[hdr]{03}{Đối sánh đàn hồi ($\pm1$)}
+\eqbox{$s_{\text{raw}}(A,B)=0{,}5\cdot\cos(\mathbf e_A,\mathbf e_B)+0{,}25\cdot(\mathrm{sim}_{A\to B}+\mathrm{sim}_{B\to A})$}
+\footnotesize Mỗi ô chứa mực tìm khớp cực đại trong vùng $3{\times}3$ lân cận, hấp thụ việc viết lệch lề hoặc giãn chữ giữa các buổi.
+\end{card}
+\begin{card}[hdr]{04}{Chuẩn hoá đối xứng s-norm}
+\eqbox{$s_{\text{norm}}=\dfrac12\left(\dfrac{s_{\text{raw}}-\mu_A}{\sigma_A}+\dfrac{s_{\text{raw}}-\mu_B}{\sigma_B}\right)$}
+\footnotesize Quy đổi điểm cặp bài theo mặt bằng khi đem từng bài so với cả lớp, cân bằng thang đo giữa tên ngắn và tên dài.
+\end{card}
+\end{cardgrid}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  5. Huấn luyện không rò rỉ & chấm bất thường
+% ---------------------------------------------------------------------
+\begin{frame}{Huấn luyện không rò rỉ \& Chấm bất thường}
+\begin{cardgrid}
+\begin{card}[acc2]{}{Giao thức tách người viết (Writer-Disjoint)}
+\begin{itemize}\setlength\itemsep{5pt}
+  \item \textbf{Học nền đa nguồn:} Khởi tạo ConvNeXt-tiny (ImageNet), tiền huấn luyện trên bộ chữ viết tay \textbf{CVL} (310 người viết, 1.602 trang) để học nét chữ tổng quát; CNN đọc chữ số train riêng trên \textbf{MNIST} (60.000 mẫu).
+  \item \textbf{Tinh chỉnh trên dữ liệu thật \& chống rò rỉ:} Fine-tune trên chính bài thi thực tế để thích nghi máy scan và chữ tiếng Việt, nhưng chia chéo \textbf{tách tuyệt đối theo mã sinh viên} --- người đang chấm không xuất hiện trong tập train, từ điển VLAD hay tập nền đối chứng.
+  \item \textbf{Chạy thẳng trên lớp mới:} Trọng số cố định sau huấn luyện; sang lớp mới chỉ trích xuất đặc trưng và chấm theo phân bố lớp, không cần train lại.
+\end{itemize}
+\end{card}
+\begin{card}[alrt]{}{Chuẩn hoá bất thường nội lớp (Median / MAD)}
+Do giấy in và máy quét thay đổi giữa các môn, hệ thống không đặt ngưỡng cosine cứng mà quy đổi điểm tương đồng từng sinh viên so với phân bố của chính lớp đó:
+\eqbox{$\displaystyle z_i=0{,}6745\times\frac{s_i-\mathrm{Median}(S)}{\mathrm{MAD}(S)}$}
+\begin{itemize}\setlength\itemsep{5pt}
+  \item \textbf{Kháng nhiễu ngoại lai:} Median và MAD có điểm sụp đổ 50\%, giữ đường chuẩn của lớp ổn định ngay cả khi xuất hiện nhiều ca thi hộ mang điểm cực thấp.
+  \item \textbf{Hợp nhất cảnh báo 2 nhánh ($z<-2{,}0$):} Phân mức ưu tiên theo sự đồng thuận giữa hai nhánh --- \emph{Nghi vấn rõ} khi đồng thuận đa nhánh; \emph{Cần xem thêm} khi chỉ một nhánh vượt ngưỡng hoặc đề thuần trắc nghiệm.
+\end{itemize}
+\end{card}
+\end{cardgrid}
+\end{frame}
+
+% ---------------------------------------------------------------------
+%  6. Kết quả thực nghiệm & giới hạn
+% ---------------------------------------------------------------------
+\begin{frame}{Kết quả thực nghiệm \& Giới hạn}
+\lead{Kiểm chứng trên lớp học phần thực tế: 48 sinh viên $\cdot$ 131 bài thi $\cdot$ 239 trang quét.}
+
+\begin{columns}[T, onlytextwidth]
+\column{0.24\textwidth}
+\metric[acc]{98,3\%}{ROC-AUC nhánh Tự luận}{Đối chứng 41 bộ bài cùng người với 4.644 bộ giả lập tráo người thi hộ.}{21}
+\column{0.24\textwidth}
+\metric[navy]{84,5\% / 96,7\%}{Recall @ 2,4\% / 7,3\% FPR}{84,5\% ở ngưỡng cứng $z<-2{,}0$ (nhầm 1/41); 96,7\% khi duyệt theo thứ hạng Top 3--4 có $z$ thấp nhất (nhầm 3/41).}{14}
+\column{0.24\textwidth}
+\metric[hdr]{88,2\%}{ROC-AUC Đầu trang (cùng Họ)}{Vượt nhánh bài dài +11,5\% Recall @ 5\% FPR; phủ 46 / 46 SV trắc nghiệm.}{21}
+\column{0.24\textwidth}
+\metric[alrt]{Hạng \#1}{Phát hiện ca thực tế}{Ca nghi vấn thực tế đứng \#1 ở cả 2 nhánh và định vị đúng buổi bất thường.}{21}
+\end{columns}
+
+\vspace{0.3cm}
+\begin{cardgrid}
+\begin{card}[acc2]{}{Vận hành thực tế \& Hiệu năng}
+\footnotesize
+\begin{itemize}\setlength\itemsep{3pt}\footnotesize
+  \item[\textcolor{acc2}{$\blacksquare$}] \textbf{Độ chính xác khâu đầu vào:} OMR nhận diện đúng 224 / 225 phiếu; trên xấp PDF quét thô 140 trang chỉ cần xác nhận tay khoảng 6 trang (0 trường hợp gán sai tự động).
+  \item[\textcolor{acc2}{$\blacksquare$}] \textbf{Thời gian chạy ($\sim$50 sinh viên):} Tách PDF \& định danh MSSV mất $\sim$41 giây (CPU); đối chiếu chữ viết toàn lớp mất $\sim$1,5 -- 2 phút trên GPU (hoặc $\sim$5 -- 8 phút trên CPU).
+\end{itemize}
+\end{card}
+\begin{card}[muted]{}{Giới hạn \& Hướng phát triển}
+\footnotesize
+\begin{itemize}\setlength\itemsep{3pt}\footnotesize
+  \item[\textcolor{muted}{$\blacksquare$}] \textbf{Phạm vi dữ liệu kiểm chứng:} Số liệu định lượng hiện thu thập trên một lớp học phần (chung mẫu phiếu và thiết bị quét) $\rightarrow$ cần mở rộng đánh giá chéo trên nhiều lớp, nhiều mẫu giấy và máy scan khác nhau.
+  \item[\textcolor{muted}{$\blacksquare$}] \textbf{Đối chiếu ngang trong cùng đợt thi:} Hệ thống hiện đối chiếu dọc theo lịch sử nhiều buổi của từng thí sinh $\rightarrow$ hướng tiếp theo bổ sung so khớp chéo giữa các thí sinh trong cùng buổi để phát hiện 1 người thi hộ nhiều bài hoặc môn chỉ thi 1 lần.
+\end{itemize}
+\end{card}
+\end{cardgrid}
+\end{frame}
+
+\end{document}
