@@ -6,7 +6,7 @@ Hệ thống đối chiếu chữ viết của từng sinh viên theo **2 nhánh
 - **Nhánh Bài làm tự luận:** Phân tích thói quen nét chữ trên phần bài làm (không phụ thuộc nội dung câu trả lời) khi bài viết có từ khoảng 2–3 dòng chữ trở lên.
 - **Nhánh Thông tin đầu trang:** Tự động tách sạch và so sánh *Họ tên*, *Ngày sinh*, *Chữ ký* — xử lý trọn vẹn cả đề **100% trắc nghiệm** lẫn các bài bỏ giấy trắng.
 
-> Xem chi tiết kiến trúc, cách hoạt động của thuật toán và kết quả kiểm chứng thực tế tại **[BAO_CAO.md](BAO_CAO.md)**.  
+> Xem chi tiết kiến trúc, cách hoạt động của thuật toán và kết quả kiểm chứng thực tế trong **[báo cáo đề tài (PDF)](bao_cao_latex/bao_cao.pdf)**.  
 
 
 ---
@@ -42,8 +42,8 @@ pip install .
 ### Bước 3: Tải bộ trọng số mô hình (`weights/`)
 Vì dung lượng bộ trọng số (~860 MB) vượt giới hạn tệp tin trực tiếp của GitHub, các tệp trọng số được phát hành riêng ở mục **Releases** của repository này:
 
-1. Tải tệp `weights.zip` từ mục **Releases** (hoặc nhận thư mục `weights/` từ nhóm phát triển).
-2. Giải nén vào thư mục `weights/` ngay tại thư mục gốc dự án sao cho bên trong có đủ 8 cặp tệp `.pth`/`.json` (`m1_hoc_*`, `m2_tru_*`, `h1_hoc_*`) và tệp `digit_ocr.pth`.
+1. Tải hai tệp `weights.zip` và `digit_ocr.pth` từ mục **Releases** (hoặc nhận thư mục `weights/` từ nhóm phát triển).
+2. Giải nén `weights.zip` vào thư mục `weights/` ngay tại thư mục gốc dự án, rồi chép `digit_ocr.pth` (bản mới nhất của mô hình đọc chữ số MSSV) vào cùng thư mục, ghi đè nếu đã có. Bên trong cần có đủ 8 cặp tệp `.pth`/`.json` (`m1_hoc_*`, `m2_tru_*`, `h1_hoc_*`) và tệp `digit_ocr.pth`.
 
 ---
 
@@ -91,6 +91,16 @@ thiho check --class-dir data/lop_A --out-dir outputs/lop_A
 
 ## 4. Kiểm thử tự động
 
+Cài thêm pytest rồi chạy (cần có thư mục `weights/` như Bước 3):
 ```powershell
+pip install ".[dev]"
 .venv\Scripts\pytest.exe -v
 ```
+
+---
+
+## 5. Tài liệu đề tài
+
+- [`bao_cao_latex/bao_cao.pdf`](bao_cao_latex/bao_cao.pdf): báo cáo đề tài (mã nguồn LaTeX: `bao_cao_latex/bao_cao.tex`).
+- [`slide_latex/slide.tex`](slide_latex/slide.tex): slide thuyết trình (LaTeX Beamer).
+- [`KICH_BAN_THUYET_TRINH.md`](KICH_BAN_THUYET_TRINH.md): kịch bản thuyết trình.

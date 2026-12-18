@@ -20,3 +20,6 @@ __pycache__/
 dist/
 build/
 .pytest_cache/
+
+# Bản báo cáo markdown cũ (đã thay bằng bao_cao_latex/bao_cao.pdf)
+BAO_CAO.md
