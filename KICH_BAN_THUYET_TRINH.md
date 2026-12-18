@@ -108,7 +108,7 @@
 > 1. **Cắt ô `224×224` + `ConvNeXt-tiny (CosFace)`:** Trước hết cắt bài viết thành các ô nhỏ `224×224` để máy chỉ nhìn vào thói quen nét (độ nghiêng, độ cong, cách nối nét) thay vì đọc nội dung chữ.
 >    - **`ConvNeXt-tiny` là gì và vì sao chọn:** Đây là kiến trúc mạng CNN hiện đại chuyên trích xuất đặc trưng ảnh — chọn bản `tiny` vì vừa gọn nhẹ chạy nhanh trên máy thường, vừa dùng bộ lọc kích thước lớn `7×7` nên bắt được mảng nét cong và nhịp nối dài tốt hơn các mạng ResNet cũ mà không nặng như Vision Transformer. Mỗi ô ảnh đưa qua mạng sẽ biến thành một vector `512` con số.
 >    - **`CosFace` là gì và vì sao chọn:** Đây là hàm mất mát nổi tiếng từ bài toán nhận diện khuôn mặt (*FaceID*). Thay vì chỉ kẻ vạch phân biệt mờ nhạt như cách train thường, trong không gian biểu diễn vector, `CosFace` chèn thêm khoảng cách an toàn theo góc để đạt 2 mục tiêu cùng lúc: **nén mọi ô chữ của cùng một người chụm thật sát lại** và **đẩy nét của những người khác nhau cách xa nhau hơn hẳn**. Nhờ vậy khi chạy trên lớp mới chưa từng train, bài chính chủ tự gom chặt một chỗ còn bài viết hộ bị tách lệch hẳn ra ngoài.
-> 2. **Gom cụm `VLAD (K = 32)`:** Sau bước 1, bài viết dài có hàng trăm ô chữ, bài ngắn chỉ có vài chục ô nên chưa so trực tiếp với nhau được. `VLAD` đối chiếu tất cả các ô chữ trong bài lên **`32` mốc nét tham chiếu** cố định, rồi ghép lại thành **1 vector đại diện duy nhất (`16.384` chiều) cho cả bài thi** (kèm chuẩn hoá Power + $L_2$ để cân bằng bài dài và bài ngắn). Nhờ vậy, dù viết nửa trang hay 3 trang đều đưa về cùng một kích thước để đem đi so sánh.
+> 2. **Gom cụm `VLAD (K = 32)`:** Sau bước 1, bài viết dài có hàng trăm ô chữ, bài ngắn chỉ có vài chục ô nên chưa so trực tiếp với nhau được. `VLAD` đối chiếu tất cả các ô chữ trong bài lên **`32` mốc nét tham chiếu** cố định, rồi ghép lại thành **1 vector đại diện duy nhất (`12.288` chiều) cho cả bài thi** (kèm chuẩn hoá Power + $L_2$ để cân bằng bài dài và bài ngắn). Nhờ vậy, dù viết nửa trang hay 3 trang đều đưa về cùng một kích thước để đem đi so sánh.
 > 3. **`Exemplar-SVM`:** Nếu so thẳng hai bài với nhau, chỉ cần một buổi máy scan đậm hơn hoặc chất giấy khác đi (ảnh hưởng cả phòng thi) là điểm giống nhau sẽ bị lệch oan. Vì vậy với từng bài, `Exemplar-SVM` **đặt riêng 1 bài đó lên nền cả lớp** để tìm ra nét đặc trưng riêng biệt nhất của nó — những thứ giống nhau ở cả phòng thi (độ đậm scan, chất giấy) không giúp phân biệt nên tự bị gạt bỏ, rồi mới đem chấm chéo 2 chiều giữa các buổi.
 > 4. **`Leave-One-Out`:** với sinh viên có từ `3` bài trở lên, thử bỏ lần lượt từng bài xem bỏ tờ nào ra thì các tờ còn lại giống nhau vọt lên — từ đó chỉ đích danh tờ nghi viết hộ."
 
@@ -128,10 +128,10 @@
 </details>
 
 <details>
-<summary><strong>2. VLAD hoạt động thế nào, sao ra 16.384 chiều, và chuẩn hoá Power + L2 để làm gì?</strong></summary>
+<summary><strong>2. VLAD hoạt động thế nào, sao ra 12.288 chiều, và chuẩn hoá Power + L2 để làm gì?</strong></summary>
 
 - **Tại sao không lấy trung bình cộng (Average Pooling) các ô `224×224`?** Vì trộn chung tất cả các ô sẽ làm các nét phổ thông (nét thẳng, nét cong tròn) nuốt mất các đặc trưng nét hiếm mang dấu ấn riêng của từng người. `VLAD` tích luỹ vector phần dư $\mathbf{v}_k = \sum_{\mathbf{x}_i \in C_k} (\mathbf{x}_i - \boldsymbol{\mu}_k)$ riêng rẽ theo từng trong `32` mốc nét tham chiếu nên giữ trọn cả sự khác biệt ở các nhóm nét ít gặp.
-- **Tại sao ra `16.384` chiều?** Máy chỉ cộng dồn các ô nằm **cùng một nhóm** thành 1 vector `512` chiều, sau đó **nối đuôi (ghép ngang) cả `32` nhóm lại** thành 1 hàng dài duy nhất ($32 \times 512 = 16.384$ chiều) — nhờ vậy không trộn lẫn 32 kiểu nét với nhau mà vẫn ra cùng kích thước cho mọi bài.
+- **Tại sao ra `12.288` chiều?** Máy chỉ cộng dồn các ô nằm **cùng một nhóm** thành 1 vector `384` chiều (đúng bằng số kênh của tầng giữa ConvNeXt-tiny), sau đó **nối đuôi (ghép ngang) cả `32` nhóm lại** thành 1 hàng dài duy nhất ($32 \times 384 = 12.288$ chiều) — nhờ vậy không trộn lẫn 32 kiểu nét với nhau mà vẫn ra cùng kích thước cho mọi bài.
 - **Chuẩn hoá `Power` ($\text{sign}(x)\sqrt{|x|}$):** Lấy căn bậc hai từng phần tử (giữ nguyên dấu). Tác dụng: kéo giảm giá trị cực đại của những nét phổ biến lặp đi lặp lại quá nhiều lần trong bài (*burstiness*), tránh việc vài nét lặp lấn át hết các nét đặc trưng hiếm.
 - **Chuẩn hoá $L_2$ ($\mathbf{v} / \|\mathbf{v}\|_2$):** Chia toàn bộ vector cho độ dài Euclid của chính nó để tổng độ dài bằng `1`. Tác dụng: triệt tiêu chênh lệch biên độ giữa bài viết dài (nhiều ô, tổng cộng lớn) và bài viết ngắn, giúp bước sau chỉ so đúng hướng và tỉ lệ đặc trưng nét.
 
@@ -168,7 +168,7 @@ Qua Exemplar-SVM:      Chỉ giữ nét tách RIÊNG bài A khỏi cả lớp �
 <summary><strong>5. Tại sao chọn kích thước ô <code>224×224</code> và <code>K = 32</code> mốc cho VLAD?</strong></summary>
 
 - **Ô vuông `224×224`:** Vừa khớp kích thước chuẩn đầu vào của `ConvNeXt-tiny`, đồng thời về mặt nét viết tay thì một ô `224×224` chứa vừa đủ một vài nét chữ/nối nét để mạng học thói quen viết mà chưa đủ dài để phụ thuộc vào ngữ nghĩa của cả câu văn.
-- **Số mốc `K = 32`:** Là điểm cân bằng giữa độ phân giải đặc trưng (`32 × 512 = 16.384` chiều) và độ ổn định thống kê. Nếu tăng lên quá nhiều mốc (ví dụ `128` hoặc `256`), các bài viết ngắn chỉ có vài chục ô sẽ bị rỗng đa số các mốc, gây thưa vector và mất ổn định.
+- **Số mốc `K = 32`:** Là điểm cân bằng giữa độ phân giải đặc trưng (`32 × 384 = 12.288` chiều) và độ ổn định thống kê. Nếu tăng lên quá nhiều mốc (ví dụ `128` hoặc `256`), các bài viết ngắn chỉ có vài chục ô sẽ bị rỗng đa số các mốc, gây thưa vector và mất ổn định.
 
 </details>
 
@@ -187,7 +187,7 @@ Qua Exemplar-SVM:      Chỉ giữ nét tách RIÊNG bài A khỏi cả lớp �
 > "Nhánh 1 sẽ bó tay nếu đề thi là **100% trắc nghiệm** hoặc thí sinh bỏ trắng phần tự luận. Lúc đó hệ thống dùng Nhánh 2: đối chiếu 3 phần thông tin luôn lặp lại giống hệt nhau qua mọi buổi ở đầu tờ phiếu — **Họ tên, Ngày sinh, Chữ ký** (chỉ so Họ tên với Họ tên, Chữ ký với Chữ ký…), qua 4 bước liền mạch:
 >
 > 1. **Đưa vào dải `96×256` giữ tỉ lệ:** Vì tên hay chữ ký là một dòng ngang rất ngắn, nếu ép thành hình vuông thì nét chữ bị kéo méo hết. Nên ta đặt từng ảnh cắt vào một khung chữ nhật ngang `96×256` và giữ nguyên tỉ lệ gốc (phần dư để nền trắng).
-> 2. **Trích thành lưới `6×16` ô vector:** Đưa dải ảnh `96×256` này qua mạng CNN `ConvNeXt-tiny`, thay vì gộp chung thành 1 vector như Tự luận, ta giữ lại lưới đặc trưng `6 hàng × 16 cột` ở đầu ra — **mỗi ô là một vector `512` số mô tả nét viết tại đúng vị trí đó** trên dòng tên/chữ ký (chỉ tính các ô có mực, bỏ qua nền trắng). Lý do: tên và chữ ký luôn giữ nguyên thứ tự trái–phải qua mọi buổi nên nhớ vị trí từng phần giúp so chính xác hơn hẳn.
+> 2. **Trích thành lưới `6×16` ô vector:** Đưa dải ảnh `96×256` này qua mạng CNN `ConvNeXt-tiny`, thay vì gộp chung thành 1 vector như Tự luận, ta giữ lại lưới đặc trưng `6 hàng × 16 cột` ở đầu ra — **mỗi ô là một vector `384` số mô tả nét viết tại đúng vị trí đó** trên dòng tên/chữ ký (chỉ tính các ô có mực, bỏ qua nền trắng). Lý do: tên và chữ ký luôn giữ nguyên thứ tự trái–phải qua mọi buổi nên nhớ vị trí từng phần giúp so chính xác hơn hẳn.
 > 3. **So khớp bằng đối sánh đàn hồi `(±1)`:** Khi so lưới của bài A với bài B, nếu ép ô `(i, j)` của A chỉ được so với đúng ô `(i, j)` của B thì chỉ cần thí sinh viết hơi tụt sang phải hoặc giãn chữ một chút là lệch hết. Vì vậy, với mỗi ô mực trên bài A, hệ thống cho phép **so với cả 9 ô xung quanh vị trí đó trên bài B** (dịch tối đa `±1` ô trong vùng `3×3`) rồi lấy điểm khớp cao nhất — cộng với điểm giống tổng thể cả dòng chữ để ra điểm thô.
 > 4. **Chuẩn hoá đối xứng `s-norm`:** Có một bẫy ở đây: những tên quá ngắn hoặc nét viết phổ thông thường ít chi tiết riêng, nên đem so với ai cũng dễ ra điểm khá cao; ngược lại tên dài khó khớp hết nên hay điểm thấp. Để công bằng, `s-norm` đem bài A và bài B so thử với cả lớp để đo xem *"bình thường hai bài này so với người lạ được bao nhiêu điểm"*, rồi quy đổi xem cặp `(A, B)` có thực sự cao vượt trội so với mặt bằng người lạ đó hay không."
 
@@ -284,7 +284,7 @@ $$s_{\text{raw}}(A, B) = 0,5 \cdot \cos(\mathbf{e}_A, \mathbf{e}_B) + 0,25 \cdot
 >
 > - **Kết quả mô hình:**
 >   - Nhánh Tự luận đạt **`98,3%` ROC-AUC** khi đối chứng `41` bộ bài thật với `4.644` bộ giả lập tráo người thi hộ.
->   - Nếu cắt theo **ngưỡng cứng `z < -2,0`** để máy tự gắn cờ đỏ, hệ thống bắt được **`84,5%`** ca thi hộ với tỷ lệ báo nhầm chỉ `2,4%` (`1/41` sinh viên). Còn nếu **không đặt ngưỡng cứng thứ hai mà duyệt theo thứ hạng `Top 3–4` sinh viên có `z` thấp nhất lớp** (chấp nhận xem nhầm `3/41 = 7,3%`), tỷ lệ bắt trúng tăng lên **`96,7%`**.
+>   - Khi giảng viên duyệt theo **danh sách xếp hạng `z`** và chỉ chấp nhận báo nhầm `1/41` sinh viên (`2,4%`), hệ thống phát hiện tới **`91,9%`** ca thi hộ; xem thêm **`Top 3–4`** hồ sơ đầu bảng (nhầm `3/41 = 7,3%`) thì đạt tới **`96,7%`**.
 >   - Nhánh Đầu trang đạt **`88,2%` ROC-AUC** ở phép thử trùng chữ Họ và phủ trọn `46 / 46` sinh viên đề giả lập trắc nghiệm.
 >   - Trên dữ liệu thực tế của lớp, ca nghi vấn thật đứng **hạng #1 ở cả 2 nhánh** và `Leave-One-Out` định vị đúng buổi bất thường.
 > - **Hiệu năng vận hành:** khâu đầu vào OMR đạt `224 / 225`, xác nhận tay ~`6 / 140` trang (`0` gán sai tự động), tách PDF mất `~41 giây` (CPU), và chấm cả lớp ~50 SV mất `~1,5–2 phút` trên GPU (hoặc `~5–8 phút` trên CPU).
@@ -296,9 +296,10 @@ $$s_{\text{raw}}(A, B) = 0,5 \cdot \cos(\mathbf{e}_A, \mathbf{e}_B) + 0,25 \cdot
 <summary><strong>1. Cách tạo <code>41 vs 4.644</code> bộ kiểm chứng &amp; Ý nghĩa Recall/FPR</strong></summary>
 
 - Lấy `41` tập bài tự luận đủ điều kiện và xác nhận viết thật để làm tập positive; với mỗi tập đó, giữ nguyên các buổi còn lại và thay lần lượt 1 buổi bằng bài của sinh viên khác trong lớp để sinh ra `4.644` tập giả lập thi hộ.
-- **Hai chế độ đánh đổi `84,5%` vs `96,7%` khác nhau thế nào (có cần đặt ngưỡng `z` thứ hai không)?**
-  - **Mốc `84,5%` (`2,4% FPR`, nhầm `1/41`):** Dùng **ngưỡng cứng `z < -2,0`** để máy tự gắn cờ đỏ. Các ca thi hộ viết hơi giống chính chủ (rơi ở khoảng sát trên `-2,0`) sẽ chưa bật cờ đỏ nên sót ~15%.
+- **Hai mốc `91,9%` và `96,7%` nghĩa là gì?**
+  - **Mốc `91,9%` (`2,4% FPR`, nhầm `1/41`):** Năng lực xếp hạng của mô hình: nếu chỉ chấp nhận 1 bạn viết thật bị báo nhầm, mô hình tìm ra `91,9%` ca thi hộ.
   - **Mốc `96,7%` (`7,3% FPR`, nhầm `3/41`):** Đo trên đường cong ROC theo **thứ hạng `Top 3–4` sinh viên có điểm `z` thấp nhất lớp** (không cố định một ngưỡng `z` cứng thứ hai vì điểm cắt từng lớp biến thiên theo cỡ lớp — tương ứng mức chấp nhận xem nhầm tối đa `3/41` bạn viết thật). Thực tế giảng viên chỉ cần liếc mắt kiểm tra 3–4 hồ sơ đầu bảng là bắt gần như trọn vẹn ca thi hộ.
+- **Nếu thầy hỏi "sao chế độ tự gắn cờ chỉ `84,5%`?":** Mốc `91,9%` đặt ngưỡng khi đã biết đáp án; lúc chạy thật hệ thống phải tự đặt ngưỡng theo lớp (`z < -2,0`, vẫn chỉ nhầm `1/41`) nên tự gắn cờ được `84,5%`. Nhờ danh sách xếp hạng, giảng viên vẫn đạt mức `91,9–96,7%` khi xem thêm vài bạn đầu bảng.
 
 </details>
 

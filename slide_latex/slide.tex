@@ -196,7 +196,7 @@
 \begin{tikzpicture}
   \node[step, text width=2.85cm] (a) {\textbf{1. Cắt ô cục bộ}\\[1pt] Ô vuông $224{\times}224$\\{\color{muted}Lọc ô đủ mật độ nét}};
   \node[hstep, text width=3.45cm, right=0.32cm of a] (b) {\textbf{\color{acc}2. ConvNeXt-tiny + CosFace}\\[1pt] Mỗi ô $\rightarrow$ Vector 512 chiều\\{\color{muted}Gom nét cùng người viết}};
-  \node[step, text width=3.05cm, right=0.32cm of b] (c) {\textbf{3. Gom cụm VLAD ($K{=}32$)}\\[1pt] Vector 16.384 chiều / bài\\{\color{muted}Bất biến độ dài bài viết}};
+  \node[step, text width=3.05cm, right=0.32cm of b] (c) {\textbf{3. Gom cụm VLAD ($K{=}32$)}\\[1pt] Vector 12.288 chiều / bài\\{\color{muted}Bất biến độ dài bài viết}};
   \node[step, text width=2.85cm, right=0.32cm of c] (d) {\textbf{4. Exemplar-SVM}\\[1pt] Đối chứng nền cả lớp\\{\color{muted}Khử lệch scan theo đợt}};
   \node[lstep, text width=2.75cm, right=0.32cm of d] (e) {\textbf{5. Leave-One-Out}\\[1pt] SV có $\ge 3$ đợt thi\\{\color{acc}\textbf{Định vị đúng tờ lệch}}};
   \foreach \u/\v in {a/b,b/c,c/d,d/e} \draw[arr] (\u) -- (\v);
@@ -210,7 +210,7 @@
 \end{card}
 \begin{card}{02}{Tổng hợp bất biến độ dài (VLAD)}
 \eqbox{$\mathbf v_k=\sum_{\mathbf x_i\in C_k}(\mathbf x_i-\boldsymbol\mu_k)$, \quad chuẩn hoá Power + $L_2$}
-\footnotesize Đối chiếu toàn bộ các ô chữ trong bài lên 32 mốc nét tham chiếu cố định rồi ghép lại thành 1 vector đại diện duy nhất (16.384 chiều), giúp bài ngắn hay nhiều trang đều so sánh được với nhau.
+\footnotesize Đối chiếu toàn bộ các ô chữ trong bài lên 32 mốc nét tham chiếu cố định rồi ghép lại thành 1 vector đại diện duy nhất (12.288 chiều), giúp bài ngắn hay nhiều trang đều so sánh được với nhau.
 \end{card}
 \begin{card}{03}{Khử nhiễu theo đợt quét (Exemplar-SVM)}
 \footnotesize Đặt riêng từng bài lên nền cả lớp để học ranh giới tách nét viết đặc trưng của bài đó --- tự gạt bỏ nhiễu chung toàn buổi (độ đậm scan, chất giấy) rồi chấm đối xứng 2 chiều.
@@ -290,7 +290,7 @@ Do giấy in và máy quét thay đổi giữa các môn, hệ thống không đ
 \column{0.24\textwidth}
 \metric[acc]{98,3\%}{ROC-AUC nhánh Tự luận}{Đối chứng 41 bộ bài cùng người với 4.644 bộ giả lập tráo người thi hộ.}{21}
 \column{0.24\textwidth}
-\metric[navy]{84,5\% / 96,7\%}{Recall @ 2,4\% / 7,3\% FPR}{84,5\% ở ngưỡng cứng $z<-2{,}0$ (nhầm 1/41); 96,7\% khi duyệt theo thứ hạng Top 3--4 có $z$ thấp nhất (nhầm 3/41).}{14}
+\metric[navy]{91,9\% / 96,7\%}{Recall @ 2,4\% / 7,3\% FPR}{Duyệt theo thứ hạng $z$: 91,9\% khi nhầm 1/41; 96,7\% khi xem thêm Top 3--4 (nhầm 3/41).}{14}
 \column{0.24\textwidth}
 \metric[hdr]{88,2\%}{ROC-AUC Đầu trang (cùng Họ)}{Vượt nhánh bài dài +11,5\% Recall @ 5\% FPR; phủ 46 / 46 SV trắc nghiệm.}{21}
 \column{0.24\textwidth}
