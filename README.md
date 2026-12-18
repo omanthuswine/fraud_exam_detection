@@ -101,6 +101,6 @@ pip install ".[dev]"
 
 ## 5. Tài liệu đề tài
 
-- [`bao_cao_latex/bao_cao.pdf`](bao_cao_latex/bao_cao.pdf): báo cáo đề tài (mã nguồn LaTeX: `bao_cao_latex/bao_cao.tex`).
-- [`slide_latex/slide.tex`](slide_latex/slide.tex): slide thuyết trình (LaTeX Beamer).
+- [`bao_cao_latex/bao_cao.pdf`](bao_cao_latex/bao_cao.pdf): báo cáo đề tài.
+- [`slide_latex/slide.pdf`](slide_latex/slide.pdf): slide thuyết trình.
 - [`KICH_BAN_THUYET_TRINH.md`](KICH_BAN_THUYET_TRINH.md): kịch bản thuyết trình.

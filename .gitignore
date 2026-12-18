@@ -23,3 +23,9 @@ build/
 
 # Bản báo cáo markdown cũ (đã thay bằng bao_cao_latex/bao_cao.pdf)
 BAO_CAO.md
+
+# Tài liệu: chỉ đưa PDF lên repo, mã nguồn LaTeX giữ ở máy
+bao_cao_latex/*
+!bao_cao_latex/bao_cao.pdf
+slide_latex/*
+!slide_latex/slide.pdf
