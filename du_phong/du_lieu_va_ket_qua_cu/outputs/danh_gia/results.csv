@@ -1,0 +1,39 @@
+﻿loai_dong,cau_hinh,tap,so_bo_that,so_bo_gia,bat_nham_1,bat_nham_1_pct,bat_nham_3,bat_nham_3_pct,z2_nham,z2_bat,z2_bat_pct,auroc,median_that,mad_that,tau_z2
+mo_hinh_don,"M1, VLAD+emb, E-SVM, LOO",day_du,41,4644,4441,95.63,4549,97.95,1,3448,74.25,0.98910,-5.1445,1.6624,-8.4693
+mo_hinh_don,"M1, chỉ VLAD, E-SVM, LOO",day_du,41,4644,4295,92.48,4516,97.24,0,919,19.79,0.98923,-4.3831,1.1673,-6.7177
+mo_hinh_don,"M2, VLAD+emb, E-SVM, LOO",day_du,41,4644,4273,92.01,4593,98.90,1,4061,87.45,0.98132,-5.1858,1.4401,-8.0659
+mo_hinh_don,"M2, chỉ VLAD, E-SVM, LOO",day_du,41,4644,3598,77.48,4523,97.39,1,2213,47.65,0.97434,-4.3714,1.0486,-6.4685
+mo_hinh_don,"M0, VLAD+emb, E-SVM, LOO",day_du,41,4644,4383,94.38,4530,97.55,1,1769,38.09,0.97604,-5.7197,1.8027,-9.3251
+mo_hinh_don,"M0, chỉ VLAD, E-SVM, LOO",day_du,41,4644,4544,97.85,4577,98.56,0,1687,36.33,0.98298,-4.4279,1.0160,-6.4599
+mo_hinh_don,"M1, VLAD+emb, E-SVM, LOO",chuan,41,235,218,92.77,225,95.74,1,177,75.32,0.97935,-5.1445,1.6624,-8.4693
+mo_hinh_don,"M1, chỉ VLAD, E-SVM, LOO",chuan,41,235,210,89.36,220,93.62,0,54,22.98,0.97634,-4.3831,1.1673,-6.7177
+mo_hinh_don,"M2, VLAD+emb, E-SVM, LOO",chuan,41,235,216,91.91,229,97.45,1,204,86.81,0.97374,-5.1858,1.4401,-8.0659
+mo_hinh_don,"M2, chỉ VLAD, E-SVM, LOO",chuan,41,235,177,75.32,222,94.47,1,104,44.26,0.96347,-4.3714,1.0486,-6.4685
+mo_hinh_don,"M0, VLAD+emb, E-SVM, LOO",chuan,41,235,218,92.77,225,95.74,1,83,35.32,0.96658,-5.7197,1.8027,-9.3251
+mo_hinh_don,"M0, chỉ VLAD, E-SVM, LOO",chuan,41,235,226,96.17,227,96.60,0,81,34.47,0.97250,-4.4279,1.0160,-6.4599
+mo_hinh_don,"M1, VLAD+emb, E-SVM, LOO",day_du_khong_ro_ri_cohort,41,4644,4270,91.95,4403,94.81,1,3302,71.10,0.98268,-5.1445,1.6624,-8.4693
+mo_hinh_don,"M2, VLAD+emb, E-SVM, LOO",day_du_khong_ro_ri_cohort,41,4644,4055,87.32,4491,96.71,1,3875,83.44,0.97626,-5.1858,1.4401,-8.0659
+mo_hinh_don,"M0, VLAD+emb, E-SVM, LOO",day_du_khong_ro_ri_cohort,41,4644,4196,90.35,4400,94.75,1,1728,37.21,0.96879,-5.7197,1.8027,-9.3251
+mo_hinh_don,"M1, VLAD+emb, E-SVM, LOO",chuan_khong_ro_ri_cohort,41,235,215,91.49,219,93.19,1,170,72.34,0.97665,-5.1445,1.6624,-8.4693
+mo_hinh_don,"M2, VLAD+emb, E-SVM, LOO",chuan_khong_ro_ri_cohort,41,235,205,87.23,227,96.60,1,196,83.40,0.97167,-5.1858,1.4401,-8.0659
+mo_hinh_don,"M0, VLAD+emb, E-SVM, LOO",chuan_khong_ro_ri_cohort,41,235,207,88.09,222,94.47,1,83,35.32,0.96409,-5.7197,1.8027,-9.3251
+ket_hop,M1 hoặc M2,day_du,41,4644,,,,,1,4086,87.98,,,,
+ket_hop,M1 và M2,day_du,41,4644,,,,,1,3423,73.71,,,,
+ket_hop,"Ít nhất 1 trong 3 (M0, M1, M2)",day_du,41,4644,,,,,1,4086,87.98,,,,
+ket_hop,"Ít nhất 2 trong 3 (M0, M1, M2)",day_du,41,4644,,,,,1,3439,74.05,,,,
+ket_hop,"Cả 3 cùng báo (M0, M1, M2)",day_du,41,4644,,,,,1,1753,37.75,,,,
+ket_hop,M1 hoặc M2,chuan,41,235,,,,,1,206,87.66,,,,
+ket_hop,M1 và M2,chuan,41,235,,,,,1,175,74.47,,,,
+ket_hop,"Ít nhất 1 trong 3 (M0, M1, M2)",chuan,41,235,,,,,1,206,87.66,,,,
+ket_hop,"Ít nhất 2 trong 3 (M0, M1, M2)",chuan,41,235,,,,,1,175,74.47,,,,
+ket_hop,"Cả 3 cùng báo (M0, M1, M2)",chuan,41,235,,,,,1,83,35.32,,,,
+ket_hop,M1 hoặc M2,day_du_khong_ro_ri_cohort,41,4644,,,,,1,3924,84.50,,,,
+ket_hop,M1 và M2,day_du_khong_ro_ri_cohort,41,4644,,,,,1,3253,70.05,,,,
+ket_hop,"Ít nhất 1 trong 3 (M0, M1, M2)",day_du_khong_ro_ri_cohort,41,4644,,,,,1,3926,84.54,,,,
+ket_hop,"Ít nhất 2 trong 3 (M0, M1, M2)",day_du_khong_ro_ri_cohort,41,4644,,,,,1,3270,70.41,,,,
+ket_hop,"Cả 3 cùng báo (M0, M1, M2)",day_du_khong_ro_ri_cohort,41,4644,,,,,1,1709,36.80,,,,
+ket_hop,M1 hoặc M2,chuan_khong_ro_ri_cohort,41,235,,,,,1,199,84.68,,,,
+ket_hop,M1 và M2,chuan_khong_ro_ri_cohort,41,235,,,,,1,167,71.06,,,,
+ket_hop,"Ít nhất 1 trong 3 (M0, M1, M2)",chuan_khong_ro_ri_cohort,41,235,,,,,1,199,84.68,,,,
+ket_hop,"Ít nhất 2 trong 3 (M0, M1, M2)",chuan_khong_ro_ri_cohort,41,235,,,,,1,167,71.06,,,,
+ket_hop,"Cả 3 cùng báo (M0, M1, M2)",chuan_khong_ro_ri_cohort,41,235,,,,,1,83,35.32,,,,

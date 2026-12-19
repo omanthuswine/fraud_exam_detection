@@ -1,0 +1,34 @@
+{
+  "H1_chuyen_biet_96x256": {
+    "cung_ho_viet_tay": {
+      "n_genuine_pairs": 72,
+      "n_impostor_pairs": 757,
+      "auroc": 0.8821,
+      "tpr_at_fpr5_pct": 57.5,
+      "tpr_at_fpr10_pct": 68.4
+    },
+    "cung_nam_sinh_2006": {
+      "n_genuine_pairs": 89,
+      "n_impostor_pairs": 5062,
+      "auroc": 0.7528,
+      "tpr_at_fpr5_pct": 7.5,
+      "tpr_at_fpr10_pct": 27.6
+    }
+  },
+  "M1_bai_dai_ap_vao_o_cat_sach": {
+    "cung_ho_viet_tay": {
+      "n_genuine_pairs": 72,
+      "n_impostor_pairs": 757,
+      "auroc": 0.8607,
+      "tpr_at_fpr5_pct": 46.0,
+      "tpr_at_fpr10_pct": 60.1
+    },
+    "cung_nam_sinh_2006": {
+      "n_genuine_pairs": 89,
+      "n_impostor_pairs": 5062,
+      "auroc": 0.739,
+      "tpr_at_fpr5_pct": 14.8,
+      "tpr_at_fpr10_pct": 26.8
+    }
+  }
+}

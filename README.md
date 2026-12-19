@@ -102,3 +102,26 @@ pip install ".[dev]"
 ## 5. Tài liệu đề tài
 
 - [`bao_cao_latex/bao_cao.pdf`](bao_cao_latex/bao_cao.pdf): báo cáo đề tài.
+
+---
+
+## 6. Dữ liệu và tái hiện kết quả
+
+```text
+├── data/data_thi/<MSSV_HoTen>/<dot_thi>.pdf    # Bài thi đã tách theo từng sinh viên (đầu vào của `thiho check`)
+└── du_phong/
+    ├── code_nghien_cuu_va_train/                # Mã huấn luyện, đánh giá (bộ nhãn chéo, bootstrap) và notebook chạy trên Kaggle
+    └── du_lieu_va_ket_qua_cu/
+        ├── raw data/                            # Xấp PDF quét gốc của cả lớp (đầu vào của giao diện Web)
+        ├── chia_nua.csv, chia_4_phan.csv        # Cách chia sinh viên dùng khi huấn luyện và đánh giá
+        ├── outputs/                             # Kết quả đánh giá và kết quả chạy thật dùng trong báo cáo
+        ├── DAC_TA_HE_THONG_THI_HO.md            # Đặc tả hệ thống
+        └── TAI_HIEN.md                          # Nhật ký tái hiện và đối chiếu số liệu
+```
+
+Chạy lại kết quả trên lớp thật (sau khi đã có `weights/` như Bước 3):
+```bash
+thiho check --class-dir data/data_thi --out-dir outputs/data_thi
+```
+
+Huấn luyện lại mô hình cần thêm bộ dữ liệu công khai **CVL Database** (tải riêng, không kèm trong repo).

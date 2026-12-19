@@ -1,16 +1,11 @@
-# Private student data, model weights, outputs, caches, backup archive
-data/
+# Trọng số (tải từ Release "weights"), đầu ra khi chạy, cache
 weights/
-outputs/
+/outputs/
 app_data/
-du_phong/
 .cache/
 .venv/
-raw data/
-bộ nhãn chéo/
 *.zip
 *.pth
-*.pdf
 *.npz
 
 # Python

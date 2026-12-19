@@ -1,0 +1,49 @@
+﻿sinh_vien,mssv,so_bai,so_bai_du_chu,ket_luan,muc,so_mo_hinh_bao,z_M1,z_M2,z_M0,z_hoten,hang_M1,hang_M2,hang_M0,hang_hoten,bai_lech_nhat_M1,bai_lech_nhat_M2,bai_lech_nhat_hoten,cap_thap_nhat_M1,diem_bo_M1,diem_bo_M2,diem_tung_cap_M1,trong_so_dung,ghi_chu
+24020607_HoangTuanPhuc,24020607,3,3,CÓ THỂ THI HỘ,Cần xem,1,,,,-4.03,,,,1,,,buoi8,,,,,,nghi vấn ở vùng họ tên/chữ ký đầu trang; bài lệch là buoi8 (lưu ý khác biệt máy quét đợt buổi 8)
+24020612_BuiDucQuan,24020612,3,3,CÓ THỂ THI HỘ,Cần xem,1,,,,-2.69,,,,2,,,buoi8,,,,,,nghi vấn ở vùng họ tên/chữ ký đầu trang; bài lệch là buoi8 (lưu ý khác biệt máy quét đợt buổi 8)
+24020602_NguyenKhacLamPhong,24020602,3,3,Không thi hộ,,0,,,,-1.87,,,,3,,,buoi2,,,,,,
+24020494_BuiManhHieu,24020494,3,3,Không thi hộ,,0,,,,-1.49,,,,4,,,buoi8,,,,,,
+24020489_DoThanhHau,24020489,3,2,Không thi hộ,,0,,,,-1.45,,,,5,,,buoi8,,,,,,buoi8: ít chữ (33 nét); buoi2 (đã lọc bỏ cụm gạch xoá trên dòng họ tên)
+24020447_NguyenMinhDuc,24020447,3,3,Không thi hộ,,0,,,,-1.41,,,,6,,,buoi2,,,,,,
+22027538_LeThanhSon,22027538,3,3,Không thi hộ,,0,,,,-1.25,,,,7,,,buoi2,,,,,,
+24020493_BuiDinhHieu,24020493,3,3,Không thi hộ,,0,,,,-1.22,,,,8,,,buoi2,,,,,,buoi2 (đã lọc bỏ cụm gạch xoá trên dòng họ tên); giuaki (đã lọc bỏ cụm gạch xoá trên dòng họ tên)
+24020457_PhamQuangDung,24020457,2,2,Không thi hộ,,0,,,,-1.17,,,,9,,,buoi2,,,,,,
+23021845_LyAnhKiet,23021845,3,3,Không thi hộ,,0,,,,-1.09,,,,10,,,buoi2,,,,,,
+23020761_NguyenVanQuan,23020761,3,3,Không thi hộ,,0,,,,-1.04,,,,11,,,buoi2,,,,,,
+24020596_NguyenTrongNhan,24020596,3,3,Không thi hộ,,0,,,,-0.94,,,,12,,,giuaki,,,,,,
+24020426_NguyenManhCuong,24020426,3,3,Không thi hộ,,0,,,,-0.88,,,,13,,,buoi2,,,,,,
+24020416_TranVanChien,24020416,3,3,Không thi hộ,,0,,,,-0.85,,,,14,,,buoi2,,,,,,
+24020604_LeTrongPhu,24020604,3,3,Không thi hộ,,0,,,,-0.71,,,,15,,,buoi2,,,,,,
+24020542_PhanTuanKhuong,24020542,3,3,Không thi hộ,,0,,,,-0.60,,,,16,,,giuaki,,,,,,
+24020385_NguyenDuyAnh,24020385,2,2,Không thi hộ,,0,,,,-0.38,,,,17,,,buoi2,,,,,,
+24020555_NguyenKhanhLinh,24020555,3,3,Không thi hộ,,0,,,,-0.38,,,,18,,,buoi2,,,,,,
+24020623_NguyenVietQuang,24020623,3,3,Không thi hộ,,0,,,,-0.27,,,,19,,,buoi8,,,,,,
+24021266_DinhHaGiang,24021266,3,2,Không thi hộ,,0,,,,-0.11,,,,20,,,buoi8,,,,,,buoi2: ít chữ (63 nét)
+24020372_ChuVanAn,24020372,3,3,Không thi hộ,,0,,,,-0.08,,,,21,,,giuaki,,,,,,
+24020464_NguyenThuyDuong,24020464,3,3,Không thi hộ,,0,,,,-0.05,,,,22,,,buoi2,,,,,,
+24020672_NguyenDinhTri,24020672,3,3,Không thi hộ,,0,,,,-0.04,,,,23,,,buoi2,,,,,,
+24021896_BuiGiaNam,24021896,3,3,Không thi hộ,,0,,,,0.04,,,,24,,,giuaki,,,,,,
+24021879_NgoPhamTienManh,24021879,3,3,Không thi hộ,,0,,,,0.07,,,,25,,,giuaki,,,,,,
+24020409_NguyenTrongCao,24020409,3,3,Không thi hộ,,0,,,,0.10,,,,26,,,giuaki,,,,,,
+24021870_VuDucLoc,24021870,3,3,Không thi hộ,,0,,,,0.17,,,,27,,,buoi2,,,,,,buoi2 (đã lọc bỏ cụm gạch xoá trên dòng họ tên)
+24020678_BuiMinhTung,24020678,3,3,Không thi hộ,,0,,,,0.18,,,,28,,,buoi2,,,,,,
+23020419_PhanManhQuan,23020419,2,2,Không thi hộ,,0,,,,0.24,,,,29,,,buoi2,,,,,,
+24020564_LeDuyManh,24020564,3,3,Không thi hộ,,0,,,,0.25,,,,30,,,giuaki,,,,,,
+24020546_NgoTuanKiet,24020546,3,1,Không thi hộ,,0,,,,0.29,,,,31,,,buoi2,,,,,,buoi8: ít chữ (40 nét); giuaki: ít chữ (35 nét); giuaki (đã tách bỏ cụm ghi thêm cuối dòng họ tên); chấm qua họ tên/chữ ký do tự luận dưới ngưỡng 80 nét
+24020563_BuiMinhLuong,24020563,2,2,Không thi hộ,,0,,,,0.31,,,,32,,,buoi8,,,,,,
+24020671_VuVanTuong,24020671,3,3,Không thi hộ,,0,,,,0.39,,,,33,,,giuaki,,,,,,
+24020520_LeTranTuanHung,24020520,2,1,Không thi hộ,,0,,,,0.43,,,,34,,,buoi8,,,,,,buoi8: ít chữ (30 nét); chấm qua họ tên/chữ ký do tự luận dưới ngưỡng 80 nét
+24020423_LeManhCuong,24020423,3,3,Không thi hộ,,0,,,,0.49,,,,35,,,giuaki,,,,,,
+23020435_VuThanhTung,23020435,2,1,Không thi hộ,,0,,,,0.60,,,,36,,,buoi2,,,,,,giuaki: ít chữ (13 nét); chấm qua họ tên/chữ ký do tự luận dưới ngưỡng 80 nét
+24022848_HoangVanAnh,24022848,2,1,Không thi hộ,,0,,,,0.63,,,,37,,,buoi2,,,,,,giuaki: ít chữ (12 nét); chấm qua họ tên/chữ ký do tự luận dưới ngưỡng 80 nét
+23020896_LuongHuuViet,23020896,3,3,Không thi hộ,,0,,,,0.64,,,,38,,,buoi2,,,,,,
+24020676_TranQuocTuan,24020676,3,3,Không thi hộ,,0,,,,0.74,,,,39,,,giuaki,,,,,,
+24020682_ToThanhTung,24020682,3,3,Không thi hộ,,0,,,,0.91,,,,40,,,buoi2,,,,,,
+24020483_NghiemNguyenVietHa,24020483,3,3,Không thi hộ,,0,,,,0.96,,,,41,,,giuaki,,,,,,
+24020655_HoangDinhTho,24020655,3,3,Không thi hộ,,0,,,,1.13,,,,42,,,buoi8,,,,,,
+24021746_DangTaiDung,24021746,2,1,Không thi hộ,,0,,,,1.38,,,,43,,,buoi2,,,,,,giuaki: ít chữ (22 nét); chấm qua họ tên/chữ ký do tự luận dưới ngưỡng 80 nét
+24020559_HoangTungBaoLong,24020559,2,2,Không thi hộ,,0,,,,1.47,,,,44,,,buoi8,,,,,,
+24021828_NguyenXuanHuy,24021828,3,3,Không thi hộ,,0,,,,1.52,,,,45,,,giuaki,,,,,,
+24021941_NguyenMinhQuang,24021941,3,3,Không thi hộ,,0,,,,1.80,,,,46,,,giuaki,,,,,,
+23021766_NguyenHoangAnh,23021766,1,1,Chỉ có 1 bài,,0,,,,,,,,,,,,,,,,,
+24021975_TranVanThe,24021975,1,1,Chỉ có 1 bài,,0,,,,,,,,,,,,,,,,,"có trang không thấy góc đen, đã dùng cả trang; giuaki (không có ảnh vùng thông tin đầu trang)"
